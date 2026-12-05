@@ -595,6 +595,12 @@
       </button>`;
   }
 
+  const handoverCode = (t) => {
+    let h = 7;
+    for (const ch of `handover:${t.id}`) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
+    return String(1000 + (h % 9000));
+  };
+
   function renderThreadPane() {
     const pane = $('#threadPane');
     if (!pane) return;
@@ -619,12 +625,49 @@
         ${canReturn ? `<button type="button" class="btn btn-found btn-sm" data-return="${it.id}" data-to="${otherId}">${icon('check')}Mark returned</button>` : it && it.status === 'returned' ? `<span class="returned-tag">${icon('check')}Returned</span>` : ''}
       </div>
       <div class="safety">${icon('lock')}<span>Private chat. Hand items over at the school office, security desk or society gate. Don't share phone numbers.</span></div>
+      ${handoverHTML(t, it)}
       <div class="messages" id="messages"></div>
       <form class="composer" id="composer" autocomplete="off">
         <input name="msg" type="text" placeholder="Message ${esc(other.name)}..." maxlength="400" ${it && it.status === 'returned' ? 'disabled' : ''}>
         <button type="submit" class="send-btn" aria-label="Send" ${it && it.status === 'returned' ? 'disabled' : ''}>${icon('send')}</button>
       </form>`;
     renderMessages(true);
+    const hf = $('[data-handover]', pane);
+    if (hf)
+      hf.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (hf.code.value.trim() !== handoverCode(t)) {
+          $('.pin-err', hf).hidden = false;
+          hf.classList.remove('shake');
+          void hf.offsetWidth;
+          hf.classList.add('shake');
+          hf.code.select();
+          return;
+        }
+        const owner = it.type === 'found' ? t.otherId : t.posterId;
+        it.status = 'returned';
+        it.returnedAt = Date.now();
+        it.returnedTo = owner;
+        threads
+          .filter((x) => x.itemId === it.id)
+          .forEach((x) => {
+            x.messages.push({ id: uid(), sys: true, text: x.id === t.id ? "Handover confirmed with the owner's code. Listing closed." : 'Returned to someone else. Listing closed.', at: Date.now() });
+            x.updatedAt = Date.now();
+          });
+        save(KEY.items, items);
+        save(KEY.threads, threads);
+        toast('Handover confirmed. It went to the right person.');
+        renderView(false);
+      });
+  }
+
+  function handoverHTML(t, it) {
+    if (!it || it.status !== 'active') return '';
+    const owner = it.type === 'found' ? t.otherId : t.posterId;
+    const finder = owner === t.posterId ? t.otherId : t.posterId;
+    if (meId === owner)
+      return `<div class="handover">${icon('lock')}<span>Your handover code is <b>${handoverCode(t)}</b>. Only tell it to ${esc(userById(finder).name)} once the item is in your hands.</span></div>`;
+    return `<form class="handover pin-form" data-handover autocomplete="off">${icon('lock')}<span>Handing it over? Ask ${esc(userById(owner).name)} for their 4-digit code so it only goes to the real owner.</span><input name="code" inputmode="numeric" maxlength="4" placeholder="Code"><button class="btn btn-found btn-sm" type="submit">Confirm</button><span class="pin-err" hidden>Wrong code</span></form>`;
   }
 
   function renderMessages(jump) {

@@ -1037,3 +1037,8 @@ html, body { overflow-x: clip; }
 .place-chips button { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: transform 0.3s var(--spring), background 0.2s var(--ease), color 0.2s var(--ease); }
 .place-chips button:hover { transform: translateY(-2px); border-color: var(--ink-3); }
 .place-chips button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.handover { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 10px 16px; font-size: 13px; color: var(--ink-2); background: var(--accent-soft); border-bottom: 1px solid var(--line); }
+.handover > .ic { width: 16px; height: 16px; color: var(--accent); flex: none; }
+.handover > span:first-of-type { flex: 1 1 200px; }
+.handover b { font-size: 18px; letter-spacing: 0.18em; color: var(--ink); }
+.handover input { width: 90px; height: 34px; }
