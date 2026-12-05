@@ -316,12 +316,14 @@
 
   const MATCH_MIN = 58;
 
-  function topPairs(n = 3) {
+  function topPairs(n = 3, owner = null) {
     const lost = items.filter((i) => i.status === 'active' && i.type === 'lost');
     const found = items.filter((i) => i.status === 'active' && i.type === 'found');
     const pairs = [];
     lost.forEach((l) =>
       found.forEach((f) => {
+        if (owner && l.posterId !== owner && f.posterId !== owner) return;
+        if (owner && l.posterId === owner && f.posterId === owner) return;
         const m = matchInfo(l, f);
         if (m && m.score >= MATCH_MIN) pairs.push({ lost: l, found: f, ...m });
       })
@@ -339,33 +341,58 @@
     return { out, lost: lost.length, found: found.length };
   }
 
+  function pairRowHTML(pr, i, owner) {
+    const mineLost = owner && pr.lost.posterId === owner;
+    const mineFound = owner && pr.found.posterId === owner;
+    const target = mineLost ? pr.found : mineFound ? pr.lost : pr.lost;
+    const other = userById(target.posterId);
+    const line = (it, type, mine) =>
+      `<span class="mp-item"><i class="mp-dot ${type}"></i><span>${mine ? '<em>Yours:</em> ' : ''}${esc(it.name)}${!mine && owner ? ` <small>by ${esc(userById(it.posterId).name)}</small>` : ''}</span></span>`;
+    return `
+      <button type="button" class="mp-row ${owner ? 'mine' : ''}" data-open="${target.id}" style="--i:${i};--p:${pr.score}%" title="${owner ? `Open ${esc(other.name)}'s listing` : ''}">
+        <span class="mp-score"><b>${pr.score}</b>%</span>
+        <span class="mp-pair">
+          ${line(pr.lost, 'lost', mineLost)}
+          ${line(pr.found, 'found', mineFound)}
+          <span class="mp-why">${esc(pr.why.slice(0, 2).join(' · '))}</span>
+        </span>
+        <span class="mp-bar"></span>
+      </button>`;
+  }
+
   function renderMatchPanel() {
     const el = $('#matchPanel');
     if (!el) return;
-    const { out, lost, found } = topPairs(3);
+    const u = me();
     const label = ai.state === 'ready' ? 'Matched by AI' : ai.state === 'loading' ? 'AI loading, keyword guess' : 'Keyword matched';
+    const head = (title) => `<div class="mp-head"><b>${title}</b><span class="mp-label" data-state="${ai.state}">${label}</span></div>`;
+    const list = (pairs, owner) => `<div class="mp-list">${pairs.map((pr, i) => pairRowHTML(pr, i, owner)).join('')}</div>`;
+    const all = topPairs(3);
+    const via = ai.state === 'ready' ? ' using an AI model running in this browser' : '';
+    if (!u) {
+      el.innerHTML = `
+        ${head('Possible reunions')}
+        ${all.out.length ? list(all.out, null) : `<p class="mp-empty">No likely pairs yet. As soon as a found item looks like a lost one, it shows up here.</p>`}
+        <p class="mp-foot">Compared ${all.lost} lost with ${all.found} found item${all.found === 1 ? '' : 's'}${via}. Sign in to see matches for your own items.</p>`;
+      return;
+    }
+    const mineActive = items.filter((i) => i.status === 'active' && i.posterId === u.id);
+    const own = topPairs(3, u.id);
+    if (own.out.length) {
+      el.innerHTML = `
+        ${head(`Matches for ${esc(u.name)}`)}
+        ${list(own.out, u.id)}
+        <p class="mp-foot">Checked your ${mineActive.length} active listing${mineActive.length === 1 ? '' : 's'} against everyone else's${via}. Tap one to open the other person's listing.</p>`;
+      return;
+    }
+    const rest = all.out.slice(0, 2);
     el.innerHTML = `
-      <div class="mp-head"><b>Possible reunions</b><span class="mp-label" data-state="${ai.state}">${label}</span></div>
-      ${
-        out.length
-          ? `<div class="mp-list">${out
-              .map(
-                (pr, i) => `
-            <button type="button" class="mp-row" data-open="${pr.lost.id}" style="--i:${i};--p:${pr.score}%">
-              <span class="mp-score"><b>${pr.score}</b>%</span>
-              <span class="mp-pair">
-                <span class="mp-item"><i class="mp-dot lost"></i><span>${esc(pr.lost.name)}</span></span>
-                <span class="mp-item"><i class="mp-dot found"></i><span>${esc(pr.found.name)}</span></span>
-                <span class="mp-why">${esc(pr.why.slice(0, 2).join(' · '))}</span>
-              </span>
-              <span class="mp-bar"></span>
-            </button>`
-              )
-              .join('')}</div>`
-          : `<p class="mp-empty">No likely pairs yet. As soon as a found item looks like a lost one, it shows up here.</p>`
-      }
-      <p class="mp-foot">Compared ${lost} lost with ${found} found item${found === 1 ? '' : 's'}${ai.state === 'ready' ? ' using an AI model running in this browser' : ''}.</p>`;
+      ${head(`Matches for ${esc(u.name)}`)}
+      <p class="mp-empty mp-none">${mineActive.length ? `None of your ${mineActive.length} active listing${mineActive.length === 1 ? '' : 's'} has a likely match yet. The AI checks again every time someone posts.` : `You have no active listings. Report something you lost or found and the AI will look for matches.`}</p>
+      ${rest.length ? `<p class="mp-sub">Across the board</p>${list(rest, null)}` : ''}
+      <p class="mp-foot">Compared ${all.lost} lost with ${all.found} found item${all.found === 1 ? '' : 's'}${via}.</p>`;
   }
+
   const findMatches = (it) =>
     items
       .map((o) => ({ item: o, ...(matchInfo(it, o) || { score: 0, why: [] }) }))

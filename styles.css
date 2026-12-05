@@ -916,3 +916,8 @@ h1, h2, h3, .brand-name, .stats b, .reunited-count b { font-stretch: 118%; }
 .ai-pick { font-size: 12.5px; font-weight: 600; color: var(--accent); animation: rise 0.35s var(--ease) both; }
 .field.ai-filled select { border-color: var(--accent); animation: aiFlash 0.9s var(--ease); }
 @keyframes aiFlash { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 30% { box-shadow: 0 0 0 6px var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.mp-item em { font-style: normal; font-weight: 800; color: var(--accent); }
+.mp-item small { font-weight: 500; color: var(--ink-3); font-size: 12.5px; }
+.mp-none { padding: 12px 14px; border-radius: 12px; background: var(--bg); color: var(--ink-2); font-size: 13.5px; }
+.mp-sub { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
