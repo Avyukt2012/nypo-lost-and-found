@@ -1239,10 +1239,10 @@
           <div class="modal-head">
             <span class="modal-ic ${claim ? 'lost' : 'found'}">${icon(claim ? 'heart' : 'check')}</span>
             <h2>${claim ? 'Claim' : 'You found'} "${esc(it.name)}"</h2>
-            <p>${claim ? `Prove it's yours. ${esc(poster.name)} will check your answer in a private chat.` : `Tell ${esc(poster.name)} where you found it. This starts a private chat.`} No phone numbers or emails are shared.</p>
+            <p>${claim ? `This opens a private chat with ${esc(poster.name)}. You'll get a secret handover code, and ${esc(poster.name)} can only hand it over with that code, so nobody else can collect it.` : `Tell ${esc(poster.name)} where you found it. This starts a private chat.`} No phone numbers or emails are shared.</p>
           </div>
-          <label class="field"><span>${claim ? 'Describe something only the owner would know *' : 'Where did you find it, and where is it now? *'}</span>
-            <textarea name="text" rows="3" maxlength="300" required autofocus placeholder="${claim ? 'e.g. There is a Spider-Man sticker near the cap' : 'e.g. Found it near the gate, I have it with me in class 10A'}"></textarea>
+          <label class="field"><span>${claim ? 'Message to the finder *' : 'Where did you find it, and where is it now? *'}</span>
+            <textarea name="text" rows="3" maxlength="300" required autofocus placeholder="${claim ? 'e.g. Hi, I think this is mine. When can I collect it?' : 'e.g. Found it near the gate, I have it with me in class 10A'}"></textarea>
           </label>
           <p class="form-error" data-error hidden></p>
           <button type="submit" class="btn ${claim ? 'btn-lost' : 'btn-found'} btn-block btn-lg">${icon('send')}${claim ? 'Send claim' : 'Send message'}</button>
@@ -1272,7 +1272,7 @@
                 read: { [meId]: now },
                 messages: [
                   { id: uid(), sys: true, text: claim ? `${u.name} says this ${it.name} is theirs` : `${u.name} may have found your ${it.name}`, at: now - 1 },
-                  { id: uid(), from: meId, text, at: now, label: claim ? 'Proof of ownership' : '' }
+                  { id: uid(), from: meId, text, at: now, label: '' }
                 ]
               };
               threads.push(t);

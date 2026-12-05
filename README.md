@@ -8,7 +8,7 @@ NYPO 2026 Round 3 (Junior track). A web app where people report lost and found i
 
 - **Post a lost or found item** with name, category, where, when (date and optional time) and a short description. Required fields are validated.
 - **Browse all listings** with a Lost / Found / All toggle and category chips (water bottle, ID card, calculator, keys and more).
-- **Private connection.** No phone or email field exists anywhere. On a found item, tap **This is mine** and answer a question only the owner would know. On a lost item, tap **I found this**. Both open a private in-app chat that only the two people can see. Phone numbers and emails typed into public listings are automatically replaced with `[hidden]`.
+- **Private connection.** No phone or email field exists anywhere. On a found item, tap **This is mine**. Both open a private in-app chat that only the two people can see. Phone numbers and emails typed into public listings are automatically replaced with `[hidden]`.
 - **Mark as Returned.** The person who posted the item marks it returned (from the item or from the chat). It leaves the active board and moves to the **Reunited** page.
 - **Search** across name, description, place and category.
 - **Photo upload**, resized in the browser before saving.
