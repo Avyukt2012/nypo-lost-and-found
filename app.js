@@ -262,6 +262,41 @@
     return { name: `${colour[0].toUpperCase()}${colour.slice(1)} ${thing}`, cat, score: Math.round(top.score * 100) };
   }
 
+  async function photoProfile(src) {
+    if (!ai.vision) await describePhoto(src);
+    const clf = await ai.vision;
+    const opts = { hypothesis_template: 'a photo of a {}' };
+    const kinds = await clf(src, PHOTO_ITEMS.map((x) => x[0]), opts);
+    const cols = await clf(src, PHOTO_COLOURS, { hypothesis_template: 'a photo of something {}' });
+    const vec = (arr, labels) => labels.map((l) => (arr.find((r) => r.label === l) || { score: 0 }).score);
+    return [vec(kinds, PHOTO_ITEMS.map((x) => x[0])), vec(cols, PHOTO_COLOURS)];
+  }
+
+  async function comparePhotos(a, b) {
+    const [pa, pb] = await Promise.all([photoProfile(a), photoProfile(b)]);
+    const cos = (x, y) => dot(x, y) / (Math.sqrt(dot(x, x) * dot(y, y)) || 1);
+    return Math.round(Math.max(0, Math.min(1, cos(pa[0], pb[0]) * 0.65 + cos(pa[1], pb[1]) * 0.35)) * 100);
+  }
+
+  function proofHTML(t, it) {
+    if (!it || t.kind !== 'claim' || meId !== t.posterId) return '';
+    const claimer = userById(t.otherId);
+    const lostOnes = items.filter((x) => x.posterId === t.otherId && x.type === 'lost' && x.createdAt <= (it.createdAt || Date.now()));
+    let best = null;
+    lostOnes.forEach((l) => {
+      const m = matchInfo(l, { ...it, status: 'active' }) || matchInfo({ ...l, status: 'active' }, { ...it, status: 'active' });
+      if (m && (!best || m.score > best.score)) best = { l, score: m.score };
+    });
+    const pr = t.proof || {};
+    const row = (ok, title, body) => `<li class="${ok === true ? 'ok' : ok === false ? 'bad' : 'wait'}"><b>${title}</b><span>${body}</span></li>`;
+    return `<details class="proof-card" open><summary>${icon('lock')}Ownership checks for ${esc(claimer.name)}</summary><ul>
+      ${row(best ? best.score >= MATCH_MIN : false, 'Lost report on file', best ? `${esc(claimer.name)} reported "${esc(best.l.name)}" lost before this was found. AI match ${best.score}%.` : `${esc(claimer.name)} never reported anything like this as lost.`)}
+      ${row(pr.photo ? (pr.score == null ? null : pr.score >= 70) : false, 'Photo proof', pr.photo ? `<img src="${pr.photo}" alt="">${pr.score == null ? (it.photo ? 'AI is comparing it with your photo...' : 'Compare it with the item yourself.') : `AI: ${pr.score}% like your photo.`}` : 'No photo of their own sent.')}
+      ${row(pr.detail ? null : false, 'Owner detail', pr.detail ? `"${esc(pr.detail)}". Check it on the item.` : 'No detail given.')}
+      ${row(null, 'In-person check', 'At handover, make them unlock it, show their name on it, or show it is theirs. You must tick this before entering the code.')}
+    </ul></details>`;
+  }
+
   async function startAI() {
     ai.state = 'loading';
     renderAIStatus();
@@ -625,6 +660,7 @@
         ${canReturn ? `<button type="button" class="btn btn-found btn-sm" data-return="${it.id}" data-to="${otherId}">${icon('check')}Mark returned</button>` : it && it.status === 'returned' ? `<span class="returned-tag">${icon('check')}Returned</span>` : ''}
       </div>
       <div class="safety">${icon('lock')}<span>Private chat. Hand items over at the school office, security desk or society gate. Don't share phone numbers.</span></div>
+      ${proofHTML(t, it)}
       ${handoverHTML(t, it)}
       <div class="messages" id="messages"></div>
       <form class="composer" id="composer" autocomplete="off">
@@ -636,7 +672,16 @@
     if (hf)
       hf.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (hf.seen && !hf.seen.checked) {
+          $('.pin-err', hf).hidden = false;
+          $('.pin-err', hf).textContent = 'Tick the in-person check first';
+          hf.classList.remove('shake');
+          void hf.offsetWidth;
+          hf.classList.add('shake');
+          return;
+        }
         if (hf.code.value.trim() !== handoverCode(t)) {
+          $('.pin-err', hf).textContent = 'Wrong code';
           $('.pin-err', hf).hidden = false;
           hf.classList.remove('shake');
           void hf.offsetWidth;
@@ -667,7 +712,7 @@
     const finder = owner === t.posterId ? t.otherId : t.posterId;
     if (meId === owner)
       return `<div class="handover">${icon('lock')}<span>Your handover code is <b>${handoverCode(t)}</b>. Only tell it to ${esc(userById(finder).name)} once the item is in your hands.</span></div>`;
-    return `<form class="handover pin-form" data-handover autocomplete="off">${icon('lock')}<span>Handing it over? Ask ${esc(userById(owner).name)} for their 4-digit code so it only goes to the real owner.</span><input name="code" inputmode="numeric" maxlength="4" placeholder="Code"><button class="btn btn-found btn-sm" type="submit">Confirm</button><span class="pin-err" hidden>Wrong code</span></form>`;
+    return `<form class="handover pin-form" data-handover autocomplete="off">${icon('lock')}<span>Handing it over? Ask ${esc(userById(owner).name)} for their 4-digit code so it only goes to the real owner.</span>${t.kind === 'claim' ? '<label class="seen-check"><input type="checkbox" name="seen"> I checked in person that it is theirs</label>' : ''}<input name="code" inputmode="numeric" maxlength="4" placeholder="Code"><button class="btn btn-found btn-sm" type="submit">Confirm</button><span class="pin-err" hidden>Wrong code</span></form>`;
   }
 
   function renderMessages(jump) {
@@ -1244,12 +1289,33 @@
           <label class="field"><span>${claim ? 'Message to the finder *' : 'Where did you find it, and where is it now? *'}</span>
             <textarea name="text" rows="3" maxlength="300" required autofocus placeholder="${claim ? 'e.g. Hi, I think this is mine. When can I collect it?' : 'e.g. Found it near the gate, I have it with me in class 10A'}"></textarea>
           </label>
+          ${claim ? `<p class="form-label proof-title">Prove it's yours (the more the better)</p>
+          <label class="field"><span>A detail only the owner would know</span><input name="detail" maxlength="120" placeholder="e.g. Spider-Man sticker under the cap"></label>
+          <div class="field"><span>Your own old photo of it</span>
+            <label class="photo-drop proof-drop"><input type="file" accept="image/*" data-proof-photo hidden><span class="pd-empty">${icon('camera')}<b>Add a photo from your gallery</b><small>AI compares it with the finder's photo</small></span><img alt="" hidden></label>
+          </div>` : ''}
           <p class="form-error" data-error hidden></p>
           <button type="submit" class="btn ${claim ? 'btn-lost' : 'btn-found'} btn-block btn-lg">${icon('send')}${claim ? 'Send claim' : 'Send message'}</button>
         </form>`,
         {
           cls: 'modal-sm',
           onMount(w) {
+            let proofPhoto = '';
+            const pp = $('[data-proof-photo]', w);
+            if (pp)
+              pp.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                  proofPhoto = await compressImage(file);
+                  const pi = $('.proof-drop img', w);
+                  pi.src = proofPhoto;
+                  pi.hidden = false;
+                  $('.proof-drop', w).classList.add('filled');
+                } catch {
+                  toast('Could not read that image. Try a JPG or PNG.', 'error');
+                }
+              });
             $('#claimForm', w).addEventListener('submit', (e) => {
               e.preventDefault();
               const text = e.target.text.value.trim();
@@ -1275,7 +1341,15 @@
                   { id: uid(), from: meId, text, at: now, label: '' }
                 ]
               };
+              if (claim) t.proof = { detail: maskContacts((e.target.detail.value || '').trim()), photo: proofPhoto, score: null };
               threads.push(t);
+              if (claim && proofPhoto && it.photo) comparePhotos(proofPhoto, it.photo).then((sc) => {
+                const tt = threads.find((x) => x.id === t.id);
+                if (!tt) return;
+                tt.proof.score = sc;
+                save(KEY.threads, threads);
+                if (ui.threadId === t.id) renderThreadPane();
+              }).catch(() => {});
               save(KEY.threads, threads);
               closeModal();
               toast(claim ? `Claim sent to ${poster.name}` : `Message sent to ${poster.name}`);

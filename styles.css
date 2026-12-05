@@ -1071,3 +1071,18 @@ html, body { overflow-x: clip; }
   .match-badge, .returned-tag { font-size: 10px; padding: 2px 6px; }
   .match-panel .mp-foot { display: none; }
 }
+.proof-title { margin: 4px 0 -4px; }
+.proof-drop img { max-height: 140px; }
+.proof-card { border-bottom: 1px solid var(--line); background: var(--surface); font-size: 12.5px; }
+.proof-card summary { display: flex; align-items: center; gap: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; list-style: none; }
+.proof-card summary .ic { width: 15px; height: 15px; color: var(--accent); }
+.proof-card ul { list-style: none; margin: 0; padding: 0 16px 10px; display: grid; gap: 6px; }
+.proof-card li { display: grid; grid-template-columns: 14px 1fr; column-gap: 8px; align-items: start; }
+.proof-card li::before { content: ''; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; background: var(--ink-3); grid-row: span 2; }
+.proof-card li.ok::before { background: var(--found); }
+.proof-card li.bad::before { background: var(--lost); }
+.proof-card li b { font-size: 12.5px; }
+.proof-card li span { color: var(--ink-2); }
+.proof-card li img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 8px; margin: 4px 0; }
+.seen-check { display: flex; align-items: center; gap: 6px; flex-basis: 100%; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.messages { min-height: 120px; }
