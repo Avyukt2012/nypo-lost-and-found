@@ -6,23 +6,20 @@ NYPO 2026 Round 3 (Junior track). A web app where people report lost and found i
 
 ## Features
 
-**Must-haves**
 - **Post a lost or found item** with name, category, where, when (date and optional time) and a short description. Required fields are validated.
 - **Browse all listings** with a Lost / Found / All toggle and category chips (water bottle, ID card, calculator, keys and more).
 - **Private connection.** No phone or email field exists anywhere. On a found item, tap **This is mine** and answer a question only the owner would know. On a lost item, tap **I found this**. Both open a private in-app chat that only the two people can see. Phone numbers and emails typed into public listings are automatically replaced with `[hidden]`.
 - **Mark as Returned.** The person who posted the item marks it returned (from the item or from the chat). It leaves the active board and moves to the **Reunited** page.
-
-**Good-to-haves**
-- Search bar (searches name, description, place and category).
-- Photo upload (resized in the browser before saving).
+- **Search** across name, description, place and category.
+- **Photo upload**, resized in the browser before saving.
 - **AI matching.** A small sentence-embedding AI model (MiniLM, via Transformers.js) runs inside the browser, with no API key and no server. It compares what lost and found items *mean*, so a found "Sipper" matches a lost "water bottle" and "spectacles" matches "reading glasses". The AI score is combined with category, colour, place and date, and each match shows its percentage and the reasons. If the model can't load, the app falls back to keyword matching.
 - **AI auto-category.** Type an item name in the report form and the same AI model picks the category ("sipper" → Water bottle, "tiffin box" → Bag). You can still change it.
 - **Possible reunions panel** at the top of the board. Signed in, it shows AI matches for *your* listings ("Yours: Blue Milton water bottle ↔ Blue steel bottle by Kabir") and opens the other person's listing. As a guest it shows the strongest pairs on the whole board.
-- Simple accounts: first name, class or flat, and a 4-digit PIN (stored hashed). No email or phone number is ever asked for.
+- **Simple accounts:** first name, class or flat, and a 4-digit PIN (stored hashed). No email or phone number is ever asked for.
 - **AI photo description.** Add a photo and a second in-browser AI model (CLIP, via Transformers.js) works out what the item is and its colour, then fills in the name, category and description ("Navy blue steel flask", Water bottle). It never overwrites what you typed. First use downloads the model once; after that it is cached.
 - **Handover code, so the wrong person can't take it.** In each private chat the owner sees a 4-digit code. The finder must enter it when handing the item over, and only the right code closes the listing as returned to that owner.
 - **One-tap places.** Common school and colony spots (Library, Canteen, Main gate, School bus, Clubhouse...) fill the "Where" field in one tap.
-- Installable as a web app (home screen, full screen), mobile-first with a bottom tab bar, light and dark mode.
+- **Installable web app** (home screen, full screen), mobile-first with a bottom tab bar, light and dark mode.
 
 ## Try it
 
