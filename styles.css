@@ -842,3 +842,18 @@ main.view-in .view:not([hidden]) { animation: viewIn 0.55s var(--ease); }
   .uc-text small { display: none; }
   .brand-name { font-size: 20px; }
 }
+
+.user-item { animation: slideIn 0.45s var(--ease) both; animation-delay: calc(var(--i) * 40ms); border-radius: 16px; transition: background 0.25s var(--ease); }
+.user-item .user-row { width: 100%; animation: none; }
+.user-item.open { background: var(--surface-2); }
+.user-item.open .user-row { border-color: transparent; }
+.row-go { margin-left: auto; color: var(--ink-3); display: grid; }
+.row-go .ic { width: 16px; height: 16px; }
+.pin-form { display: flex; align-items: center; gap: 8px; padding: 0 12px 12px 64px; animation: rise 0.35s var(--ease) both; }
+.pin-form.shake { animation: shake 0.4s var(--ease); }
+.pin-form input { width: 120px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 16px; letter-spacing: 0.3em; outline: none; }
+.pin-form input:focus { border-color: var(--ink); }
+.pin-err { font-size: 13px; font-weight: 700; color: var(--lost); }
+.new-user > input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); outline: none; font-size: 16px; min-height: 48px; }
+.new-user > input:focus { border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ink) 10%, transparent); }
+.signout { display: block; margin: 16px auto 0; }

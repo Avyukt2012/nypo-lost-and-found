@@ -383,7 +383,7 @@
 
   function renderHeader() {
     const u = me();
-    $('#userBtn').innerHTML = u ? `${avatar(u, 'sm')}<span class="uc-text"><small>You are</small>${esc(u.name)}</span>` : `<span class="avatar sm avatar-guest">${icon('user')}</span><span class="uc-text"><small>Not signed in</small>Pick a name</span>`;
+    $('#userBtn').innerHTML = u ? `${avatar(u, 'sm')}<span class="uc-text"><small>Signed in</small>${esc(u.name)}</span>` : `<span class="avatar sm avatar-guest">${icon('user')}</span><span class="uc-text"><small>Guest</small>Sign in</span>`;
     const dark = document.documentElement.dataset.theme === 'dark';
     $('#themeBtn').innerHTML = icon(dark ? 'sun' : 'moon');
     $('#postBtn').innerHTML = `${icon('plus')}Post item`;
@@ -410,7 +410,7 @@
   function renderInbox() {
     const root = $('#inbox');
     if (!meId) {
-      root.innerHTML = `<div class="empty"><div class="empty-ic">${icon('lock')}</div><h3>Pick a name to see your chats</h3><p>No password needed. Your phone and email are never asked for.</p><button class="btn btn-primary" type="button" data-signin>Pick a name</button></div>`;
+      root.innerHTML = `<div class="empty"><div class="empty-ic">${icon('lock')}</div><h3>Sign in to see your chats</h3><p>Chats are private to your account. Sample accounts use PIN ${SAMPLE_PIN}.</p><button class="btn btn-primary" type="button" data-signin>Sign in</button></div>`;
       return;
     }
     const list = myThreads();
@@ -587,55 +587,111 @@
     openUserModal(then);
   }
 
+  const pinHash = (pin) => {
+    let h = 5381;
+    for (const ch of `reunite:${pin}`) h = ((h << 5) + h + ch.charCodeAt(0)) >>> 0;
+    return h.toString(36);
+  };
+  const SAMPLE_PIN = '1111';
+
+  function signOut() {
+    meId = null;
+    sessionStorage.setItem(KEY.me, '');
+    localStorage.setItem(KEY.last, '');
+    closeModal();
+    toast('Signed out');
+    if (ui.view === 'inbox') ui.threadId = null;
+    renderView(false);
+  }
+
   function openUserModal(then) {
     const current = me();
     openModal(
       `
       <div class="modal-head">
-        <span class="modal-ic">${icon('user')}</span>
-        <h2>${current ? 'Switch user' : 'Who is using Reunite?'}</h2>
-        <p>No password, just a name so people know who they're chatting with. We never ask for your phone number or email.</p>
+        <h2>${current ? `Signed in as ${esc(current.name)}` : 'Sign in'}</h2>
+        <p>Choose your account and enter your 4-digit PIN. No email or phone number needed. Sample accounts use PIN <b>${SAMPLE_PIN}</b>.</p>
       </div>
       <div class="user-list">
         ${users
           .map(
-            (u, i) => `<button type="button" class="user-row ${u.id === meId ? 'on' : ''}" data-pick="${u.id}" style="--i:${i}">${avatar(u)}<span><b>${esc(u.name)}</b><small>${esc(u.tag || '')}</small></span>${u.id === meId ? `<span class="current">${icon('check')}Current</span>` : ''}</button>`
+            (u, i) => `<div class="user-item" data-item="${u.id}" style="--i:${i}">
+              <button type="button" class="user-row ${u.id === meId ? 'on' : ''}" data-pick="${u.id}">${avatar(u)}<span><b>${esc(u.name)}</b><small>${esc(u.tag || '')}</small></span>${u.id === meId ? `<span class="current">${icon('check')}Signed in</span>` : `<span class="row-go">${icon('lock')}</span>`}</button>
+              <form class="pin-form" data-pin-for="${u.id}" hidden>
+                <input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4-digit PIN" autocomplete="off">
+                <button class="btn btn-primary btn-sm" type="submit">Sign in</button>
+                <span class="pin-err" hidden>Wrong PIN</span>
+              </form>
+            </div>`
           )
           .join('')}
       </div>
-      <form class="form new-user" id="newUser">
-        <p class="form-label">Or join as someone new</p>
+      <form class="form new-user" id="newUser" novalidate>
+        <p class="form-label">New here? Create an account</p>
         <div class="row-2">
-          <input name="name" required maxlength="24" placeholder="Your first name" autofocus>
-          <input name="tag" maxlength="20" placeholder="Class or flat (e.g. 9B, Tower C)">
+          <input name="name" maxlength="24" placeholder="First name">
+          <input name="tag" maxlength="20" placeholder="Class or flat (e.g. 9B)">
         </div>
-        <button class="btn btn-primary btn-block" type="submit">Continue</button>
-      </form>`,
+        <input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Choose a 4-digit PIN" autocomplete="new-password">
+        <p class="form-error" data-error hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      </form>
+      ${current ? `<button type="button" class="link-btn signout" data-signout>Sign out of ${esc(current.name)}</button>` : ''}`,
       {
         cls: 'modal-sm',
         onMount(w) {
-          w.addEventListener('click', (e) => {
-            const b = e.target.closest('[data-pick]');
-            if (!b) return;
-            setMe(b.dataset.pick);
+          const done = (u, msg) => {
+            setMe(u.id);
             closeModal();
-            toast(`You are now ${userById(meId).name}`);
+            toast(msg);
             renderView(false);
             if (then) setTimeout(then, 200);
+          };
+          w.addEventListener('click', (e) => {
+            if (e.target.closest('[data-signout]')) return signOut();
+            const b = e.target.closest('[data-pick]');
+            if (!b) return;
+            if (b.dataset.pick === meId) return closeModal();
+            $$('.pin-form', w).forEach((f) => (f.hidden = f.dataset.pinFor !== b.dataset.pick));
+            $$('.user-item', w).forEach((it) => it.classList.toggle('open', it.dataset.item === b.dataset.pick));
+            const input = $(`.pin-form[data-pin-for="${b.dataset.pick}"] input`, w);
+            if (input) setTimeout(() => input.focus(), 30);
+          });
+          w.addEventListener('submit', (e) => {
+            const pf = e.target.closest('.pin-form');
+            if (!pf) return;
+            e.preventDefault();
+            const u = users.find((x) => x.id === pf.dataset.pinFor);
+            const pin = pf.pin.value.trim();
+            const ok = u && (u.pinHash ? u.pinHash === pinHash(pin) : pin === SAMPLE_PIN);
+            if (!ok) {
+              $('.pin-err', pf).hidden = false;
+              pf.classList.remove('shake');
+              void pf.offsetWidth;
+              pf.classList.add('shake');
+              pf.pin.select();
+              return;
+            }
+            done(u, `Signed in as ${u.name}`);
           });
           $('#newUser', w).addEventListener('submit', (e) => {
             e.preventDefault();
             const f = new FormData(e.target);
             const name = maskContacts(String(f.get('name')).trim());
-            if (!name) return;
-            const u = { id: `u-${uid()}`, name, tag: maskContacts(String(f.get('tag') || '').trim()), color: AVATAR_COLORS[users.length % AVATAR_COLORS.length] };
+            const tag = maskContacts(String(f.get('tag') || '').trim());
+            const pin = String(f.get('pin') || '').trim();
+            const err = $('[data-error]', e.target);
+            const exists = users.some((u) => u.name.toLowerCase() === name.toLowerCase() && (u.tag || '').toLowerCase() === tag.toLowerCase());
+            const problem = !name ? 'Enter your first name.' : !/^\d{4}$/.test(pin) ? 'Your PIN must be exactly 4 digits.' : exists ? 'That account already exists. Pick it from the list above.' : '';
+            if (problem) {
+              err.hidden = false;
+              err.textContent = problem;
+              return;
+            }
+            const u = { id: `u-${uid()}`, name, tag, color: AVATAR_COLORS[users.length % AVATAR_COLORS.length], pinHash: pinHash(pin) };
             users.push(u);
             save(KEY.users, users);
-            setMe(u.id);
-            closeModal();
-            toast(`Welcome, ${u.name}`);
-            renderView(false);
-            if (then) setTimeout(then, 200);
+            done(u, `Account created. Welcome, ${u.name}`);
           });
         }
       }

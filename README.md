@@ -16,14 +16,15 @@ NYPO 2026 Round 3 (Junior track). A web app where people report lost and found i
 - Search bar (searches name, description, place and category).
 - Photo upload (resized in the browser before saving).
 - **AI matching.** A small sentence-embedding AI model (MiniLM, via Transformers.js) runs inside the browser, with no API key and no server. It compares what lost and found items *mean*, so a found "Sipper" matches a lost "water bottle" and "spectacles" matches "reading glasses". The AI score is combined with category, colour, place and date, and each match shows its percentage and the reasons. If the model can't load, the app falls back to keyword matching.
+- Simple accounts: first name, class or flat, and a 4-digit PIN (stored hashed). No email or phone number is ever asked for.
 - Mobile-first design with a bottom tab bar, light and dark mode.
 
 ## Try it
 
 1. Open the live link. The board comes with sample listings, including a lost "Blue Milton water bottle" and a found "Blue steel bottle" that the AI matches.
-2. Tap **Pick a name** (no password) and choose Riya. Open the found blue bottle and tap **This is mine**.
-3. Switch user to Kabir (top right). The claim is in his Inbox. Reply, then tap **Mark returned**.
-4. To see both sides live, open the app in two tabs and pick a different user in each. Messages appear in the other tab instantly.
+2. Tap **Sign in**, choose Riya and enter PIN **1111** (all sample accounts use 1111). Open the found blue bottle and tap **This is mine**.
+3. Switch to Kabir (top right, PIN 1111). The claim is in his Inbox. Reply, then tap **Mark returned**.
+4. To see both sides live, open the app in two tabs and sign in as a different person in each. Messages appear in the other tab instantly.
 
 Use **Reset demo data** at the bottom of the page to start over.
 
