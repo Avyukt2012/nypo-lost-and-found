@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Reunite | Lost &amp; Found for schools and colonies</title>
+  <meta name="description" content="Report lost and found items at your school or colony, browse listings, and get your things back without sharing your phone number.">
+  <meta name="theme-color" content="#F4F1EA">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23F0532D'/%3E%3Cpath d='M10 9h9l4 4v10H10z' fill='%23fff'/%3E%3Ccircle cx='14' cy='14' r='2' fill='%23F0532D'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&f[]=clash-display@500,600,700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('reunite.theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#board" data-view="board">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9"/><path d="M10 9h9l4 4v10H10z"/><circle cx="14" cy="14" r="2"/></svg>
+      </span>
+      <span class="brand-name">Reunite</span>
+    </a>
+    <nav class="nav">
+      <a href="#board" data-view="board">Board</a>
+      <a href="#inbox" data-view="inbox">Inbox <span class="badge" data-badge hidden></span></a>
+      <a href="#reunited" data-view="reunited">Reunited</a>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="themeBtn" type="button" title="Switch light / dark"></button>
+      <button class="user-chip" id="userBtn" type="button"></button>
+      <button class="btn btn-primary desktop-only" id="postBtn" type="button" data-post="lost"></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view" id="view-board">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">School &amp; colony lost and found</p>
+          <h1 class="hero-title">Lost it? Found it?<br><span class="hl">Reunite</span> it.</h1>
+          <p class="hero-sub">Post what you lost or found, browse the board, and chat inside the app to hand it back. Your phone number and email are never shown to anyone.</p>
+          <div class="hero-ctas">
+            <button class="cta cta-lost" type="button" data-post="lost">
+              <span class="cta-kicker">I lost something</span>
+              <span class="cta-title">Report lost item</span>
+              <span class="cta-arrow" aria-hidden="true"></span>
+            </button>
+            <button class="cta cta-found" type="button" data-post="found">
+              <span class="cta-kicker">I found something</span>
+              <span class="cta-title">Report found item</span>
+              <span class="cta-arrow" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <div class="hero-side">
+          <div class="tag-swing" aria-hidden="true">
+            <div class="tag-string"></div>
+            <div class="tag">
+              <span class="tag-hole"></span>
+              <span class="tag-type">Found</span>
+              <span class="tag-name">Blue steel bottle</span>
+              <span class="tag-where">Outside Science Lab</span>
+            </div>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+      </div>
+
+      <div class="controls" id="controls">
+        <label class="search">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="Search bottles, ID cards, keys, places..." autocomplete="off">
+        </label>
+        <div class="seg" id="typeSeg" role="tablist">
+          <button type="button" data-type="all" class="on">All</button>
+          <button type="button" data-type="lost">Lost</button>
+          <button type="button" data-type="found">Found</button>
+          <span class="seg-thumb"></span>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <div class="results-head">
+        <p id="resultCount"></p>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden></div>
+    </section>
+
+    <section class="view" id="view-inbox" hidden>
+      <div class="page-head">
+        <h2>Inbox</h2>
+        <p>Private chats between owners and finders. Only the two of you can see them.</p>
+      </div>
+      <div class="inbox" id="inbox"></div>
+    </section>
+
+    <section class="view" id="view-reunited" hidden>
+      <div class="page-head">
+        <h2>Reunited</h2>
+        <p>Items that found their way home. Returned items leave the active board and live here.</p>
+      </div>
+      <div class="reunited-count" id="reunitedCount"></div>
+      <div class="grid" id="reunitedGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Reunite keeps listings in this browser. Open it in two tabs and switch user in each to try owner and finder chatting live.</p>
+    <button class="link-btn" id="resetBtn" type="button">Reset demo data</button>
+  </footer>
+
+  <nav class="tabbar">
+    <a href="#board" data-view="board"><span class="tb-icon" data-icon="grid"></span>Board</a>
+    <button type="button" class="tb-post" data-post="lost" aria-label="Post item"><span class="tb-icon" data-icon="plus"></span></button>
+    <a href="#inbox" data-view="inbox"><span class="tb-icon" data-icon="chat"></span>Inbox<span class="badge" data-badge hidden></span></a>
+    <a href="#reunited" data-view="reunited"><span class="tb-icon" data-icon="heart"></span>Reunited</a>
+  </nav>
+
+  <div id="modalRoot"></div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

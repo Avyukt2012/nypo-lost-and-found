@@ -1,0 +1,1100 @@
+(() => {
+  const KEY = {
+    items: 'reunite.items',
+    threads: 'reunite.threads',
+    users: 'reunite.users',
+    seeded: 'reunite.seeded.v1',
+    theme: 'reunite.theme',
+    last: 'reunite.lastUser',
+    me: 'reunite.me'
+  };
+
+  const CATEGORIES = [
+    { id: 'bottle', label: 'Water bottle' },
+    { id: 'id', label: 'ID card' },
+    { id: 'calculator', label: 'Calculator' },
+    { id: 'keys', label: 'Keys' },
+    { id: 'stationery', label: 'Stationery' },
+    { id: 'electronics', label: 'Electronics' },
+    { id: 'clothing', label: 'Clothing' },
+    { id: 'bag', label: 'Bag' },
+    { id: 'books', label: 'Books' },
+    { id: 'other', label: 'Other' }
+  ];
+
+  const ICON_PATHS = {
+    bottle: '<path d="M9.5 2.5h5M10 2.5v3L8 8.5v11.5a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8.5l-2-3v-3"/><path d="M8 12.5h8"/>',
+    id: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M5.8 16c.9-1.7 5.5-1.7 6.4 0M14.5 10h4M14.5 13.5h3"/>',
+    calculator: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="3.5" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01M15.5 17h.01"/>',
+    keys: '<circle cx="8" cy="15.5" r="4.5"/><path d="M11.3 12.2 20 3.5M17 6.5l2.5 2.5M14.6 8.9l2 2"/>',
+    stationery: '<path d="M4.5 19.5 5.5 15 16 4.5a2.1 2.1 0 0 1 3 3L8.5 18z"/><path d="M14 6.5l3 3"/>',
+    electronics: '<path d="M3.5 17.5V12a8.5 8.5 0 0 1 17 0v5.5"/><rect x="3" y="14" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.5"/>',
+    clothing: '<path d="M8.5 3.5 12 5.5l3.5-2 5 3.5-2.5 3.5-2-1v11.5h-8V9.5l-2 1L3.5 7z"/>',
+    bag: '<path d="M6 9a6 6 0 0 1 12 0v10.5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9.5 4.5V3h5v1.5M9 14h6v4H9z"/>',
+    books: '<path d="M3.5 4.5H9a3 3 0 0 1 3 3v13a2.3 2.3 0 0 0-2.3-2.3H3.5zM20.5 4.5H15a3 3 0 0 0-3 3v13a2.3 2.3 0 0 1 2.3-2.3h6.2z"/>',
+    other: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.4M12 17h.01"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    chat: '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/>',
+    heart: '<path d="M12 20.5s-8-4.6-8-10.4A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.5c0 5.8-8 10.4-8 10.4z"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    send: '<path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/>',
+    camera: '<path d="M4 8.5A2 2 0 0 1 6 6.5h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  };
+
+  const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+
+  const AVATAR_COLORS = ['#F0532D', '#13A06B', '#2B59FF', '#B5179E', '#E09F00', '#0A9396', '#7B2CBF', '#D62828'];
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-5);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const catLabel = (id) => (CATEGORIES.find((c) => c.id === id) || CATEGORIES[CATEGORIES.length - 1]).label;
+
+  const load = (k, d) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(k));
+      return v ?? d;
+    } catch {
+      return d;
+    }
+  };
+
+  const save = (k, v) => {
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+      return true;
+    } catch {
+      toast('Storage is full. Try a smaller photo or reset demo data.', 'error');
+      return false;
+    }
+  };
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const daysAgo = (n) => {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return isoDay(d);
+  };
+  const today = () => isoDay(new Date());
+
+  const friendlyDate = (iso) => {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    const diff = Math.round((new Date(new Date().toDateString()) - date) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    if (diff > 1 && diff < 7) return `${diff} days ago`;
+    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: diff > 300 ? 'numeric' : undefined });
+  };
+
+  const friendlyTime = (t) => {
+    if (!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    const ap = h >= 12 ? 'pm' : 'am';
+    return `${((h + 11) % 12) + 1}:${pad(m)} ${ap}`;
+  };
+
+  const clockTime = (ts) => {
+    const d = new Date(ts);
+    const sameDay = d.toDateString() === new Date().toDateString();
+    const t = friendlyTime(`${d.getHours()}:${d.getMinutes()}`);
+    return sameDay ? t : `${d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${t}`;
+  };
+
+  const maskContacts = (s) =>
+    String(s ?? '')
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[hidden]')
+      .replace(/\+?\d[\d\s().-]{6,}\d/g, (m) => (m.replace(/\D/g, '').length >= 8 ? '[hidden]' : m));
+
+  let items = load(KEY.items, []);
+  let threads = load(KEY.threads, []);
+  let users = load(KEY.users, []);
+  let meId = sessionStorage.getItem(KEY.me) || localStorage.getItem(KEY.last) || null;
+
+  const ui = { view: 'board', type: 'all', cat: 'all', q: '', threadId: null };
+
+  const userById = (id) => users.find((u) => u.id === id) || { id, name: 'Someone', tag: '', color: '#888' };
+  const me = () => (meId ? users.find((u) => u.id === meId) : null);
+  const persist = () => {
+    save(KEY.items, items);
+    save(KEY.threads, threads);
+    save(KEY.users, users);
+  };
+
+  function seed() {
+    const now = Date.now();
+    const H = 36e5;
+    users = [
+      { id: 'u-riya', name: 'Riya', tag: 'Class 9B', color: AVATAR_COLORS[0] },
+      { id: 'u-kabir', name: 'Kabir', tag: 'Class 10A', color: AVATAR_COLORS[2] },
+      { id: 'u-ananya', name: 'Ananya', tag: 'Class 8C', color: AVATAR_COLORS[3] },
+      { id: 'u-aarav', name: 'Aarav', tag: 'Class 9A', color: AVATAR_COLORS[1] },
+      { id: 'u-meera', name: 'Meera', tag: 'Tower C', color: AVATAR_COLORS[4] }
+    ];
+    items = [
+      { id: 'i-bottle-lost', type: 'lost', name: 'Blue Milton water bottle', category: 'bottle', location: 'Science Lab 2', date: daysAgo(2), time: '11:30', desc: '1 litre steel bottle with a Spider-Man sticker near the cap.', posterId: 'u-riya', createdAt: now - 46 * H },
+      { id: 'i-bottle-found', type: 'found', name: 'Blue steel bottle', category: 'bottle', location: 'Corridor outside Science Lab', date: daysAgo(1), time: '13:10', desc: 'Left on the window ledge. Tell me which sticker is on it and it is yours.', posterId: 'u-kabir', createdAt: now - 22 * H },
+      { id: 'i-id-found', type: 'found', name: 'School ID card', category: 'id', location: 'Canteen, near the juice counter', date: today(), time: '10:05', desc: 'Class 8 ID card on a red lanyard. Kept safe with me.', posterId: 'u-ananya', createdAt: now - 3 * H },
+      { id: 'i-calc-lost', type: 'lost', name: 'Casio fx-991EX calculator', category: 'calculator', location: 'Room 204 (Maths)', date: daysAgo(3), time: '09:40', desc: 'Black scientific calculator, initials A.K. scratched on the back.', posterId: 'u-aarav', createdAt: now - 70 * H },
+      { id: 'i-keys-lost', type: 'lost', name: 'House keys with Doraemon keychain', category: 'keys', location: 'Tower C park', date: daysAgo(1), time: '18:45', desc: '3 keys on a ring with a blue Doraemon keychain.', posterId: 'u-meera', createdAt: now - 20 * H },
+      { id: 'i-keys-found', type: 'found', name: 'Bunch of 3 keys', category: 'keys', location: 'Tower C main gate', date: today(), time: '08:15', desc: 'Found near the gate in the morning. Has a blue cartoon keychain attached.', posterId: 'u-kabir', createdAt: now - 5 * H },
+      { id: 'i-hoodie-found', type: 'found', name: 'Black hoodie', category: 'clothing', location: 'Basketball court bench', date: daysAgo(4), time: '16:30', desc: 'Size M, house logo on the sleeve.', posterId: 'u-aarav', createdAt: now - 94 * H },
+      { id: 'i-buds-lost', type: 'lost', name: 'Wireless earbuds case', category: 'electronics', location: 'School bus 14', date: daysAgo(5), time: '14:20', desc: 'White case, both earbuds inside. Small dent on the lid.', posterId: 'u-ananya', createdAt: now - 118 * H },
+      { id: 'i-geo-returned', type: 'found', name: 'Geometry box', category: 'stationery', location: 'Library', date: daysAgo(6), time: '12:00', desc: 'Green geometry box with a compass and protractor.', posterId: 'u-meera', createdAt: now - 140 * H, status: 'returned', returnedAt: now - 100 * H, returnedTo: 'u-aarav' },
+      { id: 'i-book-returned', type: 'lost', name: 'Hindi notebook', category: 'books', location: 'Class 9B', date: daysAgo(8), time: '', desc: 'Long notebook with a brown cover.', posterId: 'u-riya', createdAt: now - 190 * H, status: 'returned', returnedAt: now - 160 * H, returnedTo: 'u-ananya' }
+    ].map((it) => ({ status: 'active', photo: '', ...it }));
+    threads = [];
+    persist();
+    localStorage.setItem(KEY.seeded, '1');
+  }
+
+  if (!localStorage.getItem(KEY.seeded)) seed();
+
+  const COLORS = ['red', 'blue', 'green', 'black', 'white', 'yellow', 'pink', 'purple', 'orange', 'grey', 'silver', 'gold', 'golden', 'brown', 'navy', 'maroon', 'violet', 'beige'];
+  const STOP = new Set('a an the of on in at with and or my is it its to near for from by this that was i me left found lost has have some one two three inside new old please tell which yours mine kept safe am are be'.split(' '));
+
+  const words = (s) =>
+    String(s ?? '')
+      .toLowerCase()
+      .replace(/gray/g, 'grey')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 1 && !STOP.has(w))
+      .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
+
+  function matchScore(a, b) {
+    if (a.id === b.id || a.type === b.type || a.status !== 'active' || b.status !== 'active') return 0;
+    const lost = a.type === 'lost' ? a : b;
+    const found = a.type === 'lost' ? b : a;
+    let s = a.category === b.category ? 35 : 0;
+    const wa = new Set(words(`${a.name} ${a.desc}`));
+    const wb = new Set(words(`${b.name} ${b.desc}`));
+    const ca = [...wa].filter((w) => COLORS.includes(w));
+    const cb = [...wb].filter((w) => COLORS.includes(w));
+    if (ca.length && cb.length) s += ca.some((c) => cb.includes(c)) ? 15 : -20;
+    const shared = [...wa].filter((w) => wb.has(w) && !COLORS.includes(w)).length;
+    s += Math.min(shared * 6, 24);
+    const la = new Set(words(a.location));
+    if (words(b.location).some((w) => la.has(w))) s += 12;
+    const gap = (new Date(found.date) - new Date(lost.date)) / 864e5;
+    if (gap < -2) s -= 15;
+    else if (gap <= 3) s += 10;
+    else if (gap <= 14) s += 4;
+    return s;
+  }
+
+  const MATCH_MIN = 50;
+  const findMatches = (it) =>
+    items
+      .map((o) => ({ item: o, score: matchScore(it, o) }))
+      .filter((m) => m.score >= MATCH_MIN)
+      .sort((x, y) => y.score - x.score)
+      .slice(0, 4);
+
+  const matchLabel = (score) => (score >= 75 ? 'Strong match' : 'Possible match');
+
+  const avatar = (u, size = '') => `<span class="avatar ${size}" style="--av:${esc(u.color)}">${esc((u.name || '?').trim().charAt(0).toUpperCase())}</span>`;
+
+  const media = (it, cls = '') =>
+    it.photo
+      ? `<div class="media ${cls} has-photo"><img src="${it.photo}" alt="${esc(it.name)}" loading="lazy"></div>`
+      : `<div class="media ${cls} media-${it.type}">${icon(it.category, 'media-ic')}</div>`;
+
+  const pill = (type) => `<span class="pill pill-${type}">${type === 'lost' ? 'Lost' : 'Found'}</span>`;
+
+  function cardHTML(it, i, animate) {
+    const poster = userById(it.posterId);
+    const matches = it.status === 'active' ? findMatches(it) : [];
+    const mine = it.posterId === meId;
+    const returned = it.status === 'returned';
+    return `
+      <article class="card card-${it.type} ${animate ? 'enter' : ''} ${returned ? 'is-returned' : ''}" data-open="${it.id}" tabindex="0" style="--i:${Math.min(i, 14)}">
+        ${media(it, 'card-media')}
+        <div class="card-body">
+          <div class="card-top">
+            ${pill(it.type)}
+            <span class="card-cat">${esc(catLabel(it.category))}</span>
+            ${mine ? '<span class="mine-tag">Yours</span>' : ''}
+          </div>
+          <h3 class="card-title">${esc(it.name)}</h3>
+          <p class="meta">${icon('pin')}<span>${esc(it.location)}</span></p>
+          <p class="meta">${icon('clock')}<span>${friendlyDate(it.date)}${it.time ? `, ${friendlyTime(it.time)}` : ''}</span></p>
+          ${it.desc ? `<p class="card-desc">${esc(it.desc)}</p>` : ''}
+          <div class="card-foot">
+            <span class="by">${avatar(poster, 'sm')}${esc(poster.name)}${poster.tag ? ` <em>${esc(poster.tag)}</em>` : ''}</span>
+            ${returned ? `<span class="returned-tag">${icon('check')}Returned</span>` : matches.length ? `<span class="match-badge">${icon('spark')}${matches.length} possible match${matches.length > 1 ? 'es' : ''}</span>` : ''}
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function filteredItems() {
+    const terms = ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return items
+      .filter((i) => i.status === 'active')
+      .filter((i) => ui.type === 'all' || i.type === ui.type)
+      .filter((i) => ui.cat === 'all' || i.category === ui.cat)
+      .filter((i) => {
+        if (!terms.length) return true;
+        const hay = `${i.name} ${i.desc} ${i.location} ${catLabel(i.category)} ${i.type}`.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      })
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  function renderStats() {
+    const lost = items.filter((i) => i.status === 'active' && i.type === 'lost').length;
+    const found = items.filter((i) => i.status === 'active' && i.type === 'found').length;
+    const back = items.filter((i) => i.status === 'returned').length;
+    $('#stats').innerHTML = `
+      <div class="stat stat-lost"><b data-count="${lost}">${lost}</b><span>still lost</span></div>
+      <div class="stat stat-found"><b data-count="${found}">${found}</b><span>waiting for owner</span></div>
+      <div class="stat stat-back"><b data-count="${back}">${back}</b><span>reunited</span></div>`;
+  }
+
+  function renderChips() {
+    const pool = items.filter((i) => i.status === 'active' && (ui.type === 'all' || i.type === ui.type));
+    const chips = [{ id: 'all', label: 'All categories' }, ...CATEGORIES];
+    $('#chips').innerHTML = chips
+      .map((c) => {
+        const n = c.id === 'all' ? pool.length : pool.filter((i) => i.category === c.id).length;
+        return `<button type="button" class="chip ${ui.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.id !== 'all' ? icon(c.id) : ''}${esc(c.label)}<span class="chip-n">${n}</span></button>`;
+      })
+      .join('');
+  }
+
+  function renderGrid(animate = true) {
+    const list = filteredItems();
+    const grid = $('#grid');
+    grid.innerHTML = list.map((it, i) => cardHTML(it, i, animate)).join('');
+    const typeWord = ui.type === 'all' ? 'listings' : ui.type === 'lost' ? 'lost items' : 'found items';
+    $('#resultCount').textContent = `${list.length} active ${list.length === 1 ? typeWord.replace(/s$/, '') : typeWord}${ui.cat !== 'all' ? ` in ${catLabel(ui.cat)}` : ''}${ui.q.trim() ? ` matching "${ui.q.trim()}"` : ''}`;
+    const empty = $('#empty');
+    empty.hidden = list.length > 0;
+    if (!list.length) {
+      empty.innerHTML = `
+        <div class="empty-ic">${icon(ui.cat !== 'all' ? ui.cat : 'search')}</div>
+        <h3>Nothing here yet</h3>
+        <p>No active ${ui.type === 'all' ? '' : ui.type + ' '}items match. Try another filter, or post one.</p>
+        <button class="btn btn-ghost" type="button" data-clear>Clear filters</button>`;
+    }
+  }
+
+  function renderSeg() {
+    $$('#typeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.type === ui.type));
+    const on = $('#typeSeg button.on');
+    const thumb = $('#typeSeg .seg-thumb');
+    if (on && thumb) {
+      thumb.style.width = `${on.offsetWidth}px`;
+      thumb.style.transform = `translateX(${on.offsetLeft - 4}px)`;
+      thumb.dataset.type = ui.type;
+    }
+  }
+
+  function renderHeader() {
+    const u = me();
+    $('#userBtn').innerHTML = u ? `${avatar(u, 'sm')}<span class="uc-text"><small>You are</small>${esc(u.name)}</span>` : `<span class="avatar sm avatar-guest">${icon('user')}</span><span class="uc-text"><small>Not signed in</small>Pick a name</span>`;
+    const dark = document.documentElement.dataset.theme === 'dark';
+    $('#themeBtn').innerHTML = icon(dark ? 'sun' : 'moon');
+    $('#postBtn').innerHTML = `${icon('plus')}Post item`;
+    const n = totalUnread();
+    $$('[data-badge]').forEach((b) => {
+      b.hidden = n === 0;
+      b.textContent = n;
+    });
+    $$('[data-view]').forEach((a) => a.classList.toggle('active', a.dataset.view === ui.view));
+    $$('.tb-icon[data-icon]').forEach((s) => {
+      if (!s.innerHTML) s.innerHTML = icon(s.dataset.icon);
+    });
+    const si = $('.search-icon');
+    if (si && !si.innerHTML) si.innerHTML = icon('search');
+  }
+
+  const myThreads = () => threads.filter((t) => t.posterId === meId || t.otherId === meId).sort((a, b) => b.updatedAt - a.updatedAt);
+  const unreadIn = (t) => {
+    const r = (t.read && t.read[meId]) || 0;
+    return t.messages.filter((m) => m.from !== meId && !m.sys && m.at > r).length;
+  };
+  const totalUnread = () => (meId ? myThreads().reduce((n, t) => n + unreadIn(t), 0) : 0);
+
+  function renderInbox() {
+    const root = $('#inbox');
+    if (!meId) {
+      root.innerHTML = `<div class="empty"><div class="empty-ic">${icon('lock')}</div><h3>Pick a name to see your chats</h3><p>No password needed. Your phone and email are never asked for.</p><button class="btn btn-primary" type="button" data-signin>Pick a name</button></div>`;
+      return;
+    }
+    const list = myThreads();
+    if (!list.length) {
+      root.innerHTML = `<div class="empty"><div class="empty-ic">${icon('chat')}</div><h3>No chats yet</h3><p>Open a found item and tap <b>This is mine</b>, or a lost item and tap <b>I found this</b>. A private chat starts here.</p><a class="btn btn-ghost" href="#board">Browse the board</a></div>`;
+      return;
+    }
+    if (!ui.threadId || !list.find((t) => t.id === ui.threadId)) ui.threadId = matchMedia('(min-width: 860px)').matches ? list[0].id : null;
+    root.classList.toggle('has-open', !!ui.threadId);
+    root.innerHTML = `
+      <aside class="thread-list">${list.map(threadRowHTML).join('')}</aside>
+      <div class="thread-pane" id="threadPane"></div>`;
+    renderThreadPane();
+  }
+
+  function threadRowHTML(t, i) {
+    const it = items.find((x) => x.id === t.itemId) || { name: 'Deleted item', type: 'lost', category: 'other' };
+    const other = userById(t.posterId === meId ? t.otherId : t.posterId);
+    const last = t.messages[t.messages.length - 1];
+    const un = unreadIn(t);
+    return `
+      <button type="button" class="thread-row ${t.id === ui.threadId ? 'on' : ''} ${un ? 'unread' : ''}" data-thread="${t.id}" style="--i:${i}">
+        ${media(it, 'thumb')}
+        <span class="tr-main">
+          <span class="tr-top"><b>${esc(other.name)}</b>${pill(it.type)}</span>
+          <span class="tr-item">${esc(it.name)}</span>
+          <span class="tr-last">${last ? esc(last.sys ? last.text : (last.from === meId ? 'You: ' : '') + last.text) : ''}</span>
+        </span>
+        ${un ? `<span class="badge">${un}</span>` : ''}
+      </button>`;
+  }
+
+  function renderThreadPane() {
+    const pane = $('#threadPane');
+    if (!pane) return;
+    const t = threads.find((x) => x.id === ui.threadId);
+    if (!t) {
+      pane.innerHTML = `<div class="pane-empty">${icon('chat')}<p>Select a chat</p></div>`;
+      return;
+    }
+    const it = items.find((x) => x.id === t.itemId);
+    const otherId = t.posterId === meId ? t.otherId : t.posterId;
+    const other = userById(otherId);
+    const iAmPoster = t.posterId === meId;
+    const canReturn = it && it.status === 'active' && iAmPoster;
+    pane.innerHTML = `
+      <div class="tp-head">
+        <button type="button" class="icon-btn tp-back" data-back>${icon('back')}</button>
+        ${it ? media(it, 'thumb') : ''}
+        <div class="tp-title">
+          <b>${esc(other.name)}${other.tag ? ` <em>${esc(other.tag)}</em>` : ''}</b>
+          <button type="button" class="link-btn" data-open="${it ? it.id : ''}">${it ? esc(it.name) : 'Item removed'}</button>
+        </div>
+        ${canReturn ? `<button type="button" class="btn btn-found btn-sm" data-return="${it.id}" data-to="${otherId}">${icon('check')}Mark returned</button>` : it && it.status === 'returned' ? `<span class="returned-tag">${icon('check')}Returned</span>` : ''}
+      </div>
+      <div class="safety">${icon('lock')}<span>Private chat. Hand items over at the school office, security desk or society gate. Don't share phone numbers.</span></div>
+      <div class="messages" id="messages"></div>
+      <form class="composer" id="composer" autocomplete="off">
+        <input name="msg" type="text" placeholder="Message ${esc(other.name)}..." maxlength="400" ${it && it.status === 'returned' ? 'disabled' : ''}>
+        <button type="submit" class="send-btn" aria-label="Send" ${it && it.status === 'returned' ? 'disabled' : ''}>${icon('send')}</button>
+      </form>`;
+    renderMessages(true);
+  }
+
+  function renderMessages(jump) {
+    const box = $('#messages');
+    const t = threads.find((x) => x.id === ui.threadId);
+    if (!box || !t) return;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = t.messages
+      .map((m) => {
+        if (m.sys) return `<div class="msg-sys">${esc(m.text)}</div>`;
+        const mine = m.from === meId;
+        const label = m.label ? `<span class="msg-label">${esc(m.label)}</span>` : '';
+        return `<div class="msg ${mine ? 'mine' : 'theirs'}">${label}<p>${esc(m.text)}</p><time>${clockTime(m.at)}</time></div>`;
+      })
+      .join('');
+    if (jump || nearBottom) box.scrollTop = box.scrollHeight;
+    t.read = t.read || {};
+    const before = t.read[meId] || 0;
+    const latest = t.messages.length ? t.messages[t.messages.length - 1].at : 0;
+    if (latest > before && ui.view === 'inbox') {
+      t.read[meId] = latest;
+      save(KEY.threads, threads);
+      renderHeader();
+      const row = $(`.thread-row[data-thread="${t.id}"]`);
+      if (row) {
+        row.classList.remove('unread');
+        const b = row.querySelector('.badge');
+        if (b) b.remove();
+      }
+    }
+  }
+
+  function renderReunited() {
+    const list = items.filter((i) => i.status === 'returned').sort((a, b) => (b.returnedAt || 0) - (a.returnedAt || 0));
+    $('#reunitedCount').innerHTML = `<b>${list.length}</b><span>item${list.length === 1 ? '' : 's'} back with ${list.length === 1 ? 'its owner' : 'their owners'}</span>`;
+    $('#reunitedGrid').innerHTML = list.length
+      ? list.map((it, i) => cardHTML(it, i, true)).join('')
+      : `<div class="empty"><h3>Nothing returned yet</h3><p>When an item is handed back, mark it returned and it will show up here.</p></div>`;
+  }
+
+  function renderView(animate = true) {
+    $$('.view').forEach((v) => (v.hidden = v.id !== `view-${ui.view}`));
+    renderHeader();
+    if (ui.view === 'board') {
+      renderStats();
+      renderChips();
+      renderGrid(animate);
+      requestAnimationFrame(renderSeg);
+    } else if (ui.view === 'inbox') renderInbox();
+    else if (ui.view === 'reunited') renderReunited();
+  }
+
+  function route() {
+    const [view, arg] = location.hash.replace('#', '').split('/');
+    ui.view = ['board', 'inbox', 'reunited'].includes(view) ? view : 'board';
+    if (ui.view === 'inbox' && arg) ui.threadId = arg;
+    const main = $('main');
+    main.classList.remove('view-in');
+    void main.offsetWidth;
+    main.classList.add('view-in');
+    renderView(true);
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+  let modalEl = null;
+  function openModal(html, opts = {}) {
+    closeModal(true);
+    const wrap = document.createElement('div');
+    wrap.className = `modal-wrap ${opts.cls || ''}`;
+    wrap.innerHTML = `<div class="modal-backdrop" data-close></div><div class="modal" role="dialog" aria-modal="true"><button type="button" class="icon-btn modal-x" data-close aria-label="Close">${icon('x')}</button>${html}</div>`;
+    $('#modalRoot').appendChild(wrap);
+    modalEl = wrap;
+    document.body.classList.add('modal-open');
+    requestAnimationFrame(() => wrap.classList.add('in'));
+    if (opts.onMount) opts.onMount(wrap);
+    const first = wrap.querySelector('[autofocus]');
+    if (first && matchMedia('(pointer: fine)').matches) setTimeout(() => first.focus(), 60);
+    return wrap;
+  }
+
+  function closeModal(instant) {
+    if (!modalEl) return;
+    const el = modalEl;
+    modalEl = null;
+    document.body.classList.remove('modal-open');
+    if (instant) return el.remove();
+    el.classList.remove('in');
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 320);
+  }
+
+  function toast(text, kind = 'ok') {
+    const t = document.createElement('div');
+    t.className = `toast toast-${kind}`;
+    t.innerHTML = `${icon(kind === 'error' ? 'x' : kind === 'info' ? 'chat' : 'check')}<span>${esc(text)}</span>`;
+    $('#toasts').appendChild(t);
+    requestAnimationFrame(() => t.classList.add('in'));
+    setTimeout(() => {
+      t.classList.remove('in');
+      setTimeout(() => t.remove(), 400);
+    }, 3200);
+  }
+
+  function setMe(id) {
+    meId = id;
+    sessionStorage.setItem(KEY.me, id);
+    localStorage.setItem(KEY.last, id);
+  }
+
+  function requireUser(then) {
+    if (me()) return then();
+    openUserModal(then);
+  }
+
+  function openUserModal(then) {
+    const current = me();
+    openModal(
+      `
+      <div class="modal-head">
+        <span class="modal-ic">${icon('user')}</span>
+        <h2>${current ? 'Switch user' : 'Who is using Reunite?'}</h2>
+        <p>No password, just a name so people know who they're chatting with. We never ask for your phone number or email.</p>
+      </div>
+      <div class="user-list">
+        ${users
+          .map(
+            (u, i) => `<button type="button" class="user-row ${u.id === meId ? 'on' : ''}" data-pick="${u.id}" style="--i:${i}">${avatar(u)}<span><b>${esc(u.name)}</b><small>${esc(u.tag || '')}</small></span>${u.id === meId ? `<span class="current">${icon('check')}Current</span>` : ''}</button>`
+          )
+          .join('')}
+      </div>
+      <form class="form new-user" id="newUser">
+        <p class="form-label">Or join as someone new</p>
+        <div class="row-2">
+          <input name="name" required maxlength="24" placeholder="Your first name" autofocus>
+          <input name="tag" maxlength="20" placeholder="Class or flat (e.g. 9B, Tower C)">
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">Continue</button>
+      </form>`,
+      {
+        cls: 'modal-sm',
+        onMount(w) {
+          w.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-pick]');
+            if (!b) return;
+            setMe(b.dataset.pick);
+            closeModal();
+            toast(`You are now ${userById(meId).name}`);
+            renderView(false);
+            if (then) setTimeout(then, 200);
+          });
+          $('#newUser', w).addEventListener('submit', (e) => {
+            e.preventDefault();
+            const f = new FormData(e.target);
+            const name = maskContacts(String(f.get('name')).trim());
+            if (!name) return;
+            const u = { id: `u-${uid()}`, name, tag: maskContacts(String(f.get('tag') || '').trim()), color: AVATAR_COLORS[users.length % AVATAR_COLORS.length] };
+            users.push(u);
+            save(KEY.users, users);
+            setMe(u.id);
+            closeModal();
+            toast(`Welcome, ${u.name}`);
+            renderView(false);
+            if (then) setTimeout(then, 200);
+          });
+        }
+      }
+    );
+  }
+
+  function openPostModal(type = 'lost') {
+    requireUser(() => {
+      openModal(
+        `
+        <form class="form post-form" id="postForm" novalidate>
+          <div class="modal-head">
+            <h2>Report an item</h2>
+            <p>Only the details below are public. Your phone number and email are never shown.</p>
+          </div>
+          <div class="type-toggle" role="radiogroup">
+            <label class="tt tt-lost"><input type="radio" name="type" value="lost" ${type === 'lost' ? 'checked' : ''}><span>${icon('search')}I lost something</span></label>
+            <label class="tt tt-found"><input type="radio" name="type" value="found" ${type === 'found' ? 'checked' : ''}><span>${icon('heart')}I found something</span></label>
+          </div>
+          <label class="field"><span>Item name *</span><input name="name" maxlength="60" required placeholder="e.g. Blue Milton water bottle" autofocus></label>
+          <div class="row-2">
+            <label class="field"><span>Category *</span>
+              <select name="category" required>
+                <option value="">Choose...</option>
+                ${CATEGORIES.map((c) => `<option value="${c.id}">${c.label}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field"><span>Where *</span><input name="location" maxlength="60" required placeholder="e.g. Science Lab 2, Tower C park"></label>
+          </div>
+          <div class="row-2">
+            <label class="field"><span>When (date) *</span><input name="date" type="date" required max="${today()}" value="${today()}"></label>
+            <label class="field"><span>Time (optional)</span><input name="time" type="time"></label>
+          </div>
+          <label class="field"><span>Short description *</span>
+            <textarea name="desc" rows="3" maxlength="200" required placeholder="Colour, brand, stickers, what's inside..."></textarea>
+            <small class="hint"><span data-hint></span><span class="count" data-count>0/200</span></small>
+          </label>
+          <div class="field">
+            <span>Photo (optional)</span>
+            <label class="photo-drop" id="photoDrop">
+              <input type="file" accept="image/*" id="photoInput" hidden>
+              <span class="pd-empty">${icon('camera')}<b>Add a photo</b><small>Helps people recognise it</small></span>
+              <img alt="" hidden>
+              <button type="button" class="pd-remove" hidden aria-label="Remove photo">${icon('x')}</button>
+            </label>
+          </div>
+          <p class="form-error" data-error hidden></p>
+          <button class="btn btn-primary btn-block btn-lg" type="submit" data-submit></button>
+        </form>`,
+        {
+          cls: 'modal-post',
+          onMount(w) {
+            const form = $('#postForm', w);
+            let photo = '';
+            const sync = () => {
+              const t = form.type.value;
+              form.dataset.type = t;
+              $('[data-submit]', form).textContent = t === 'lost' ? 'Post lost item' : 'Post found item';
+              $('[data-hint]', form).textContent = t === 'found' ? 'Tip: leave out one detail (like a sticker) so the real owner can prove it is theirs.' : 'Tip: mention marks only you would know, like scratches or stickers.';
+            };
+            sync();
+            form.addEventListener('change', (e) => {
+              if (e.target.name === 'type') sync();
+            });
+            const desc = form.desc;
+            desc.addEventListener('input', () => ($('[data-count]', form).textContent = `${desc.value.length}/200`));
+            const drop = $('#photoDrop', w);
+            const img = $('img', drop);
+            const rm = $('.pd-remove', drop);
+            $('#photoInput', w).addEventListener('change', async (e) => {
+              const file = e.target.files[0];
+              if (!file) return;
+              try {
+                photo = await compressImage(file);
+                img.src = photo;
+                img.hidden = false;
+                rm.hidden = false;
+                drop.classList.add('filled');
+              } catch {
+                toast('Could not read that image. Try a JPG or PNG.', 'error');
+              }
+            });
+            rm.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              photo = '';
+              img.hidden = true;
+              rm.hidden = true;
+              drop.classList.remove('filled');
+              $('#photoInput', w).value = '';
+            });
+            form.addEventListener('submit', (e) => {
+              e.preventDefault();
+              const f = Object.fromEntries(new FormData(form));
+              const missing = [];
+              if (!f.name.trim()) missing.push('item name');
+              if (!f.category) missing.push('category');
+              if (!f.location.trim()) missing.push('where');
+              if (!f.date) missing.push('date');
+              if (!f.desc.trim()) missing.push('description');
+              $$('.field.invalid', form).forEach((x) => x.classList.remove('invalid'));
+              ['name', 'category', 'location', 'date', 'desc'].forEach((n) => {
+                if (!String(f[n] || '').trim()) form[n].closest('.field').classList.add('invalid');
+              });
+              const err = $('[data-error]', form);
+              if (missing.length) {
+                err.hidden = false;
+                err.textContent = `Please fill in: ${missing.join(', ')}.`;
+                form.classList.remove('shake');
+                void form.offsetWidth;
+                form.classList.add('shake');
+                return;
+              }
+              if (f.date > today()) {
+                err.hidden = false;
+                err.textContent = 'The date cannot be in the future.';
+                return;
+              }
+              const raw = `${f.name} ${f.location} ${f.desc}`;
+              const it = {
+                id: `i-${uid()}`,
+                type: f.type,
+                name: maskContacts(f.name.trim()),
+                category: f.category,
+                location: maskContacts(f.location.trim()),
+                date: f.date,
+                time: f.time || '',
+                desc: maskContacts(f.desc.trim()),
+                photo,
+                posterId: meId,
+                status: 'active',
+                createdAt: Date.now()
+              };
+              items.push(it);
+              if (!save(KEY.items, items)) {
+                items.pop();
+                return;
+              }
+              const hid = maskContacts(raw) !== raw;
+              closeModal();
+              ui.type = 'all';
+              ui.cat = 'all';
+              ui.q = '';
+              $('#search').value = '';
+              if (location.hash !== '#board') location.hash = '#board';
+              else renderView(true);
+              toast(hid ? 'Posted. Phone numbers and emails were hidden for your safety.' : `Your ${it.type} item is on the board`);
+              const matches = findMatches(it);
+              if (matches.length) setTimeout(() => openMatchesModal(it, matches), 450);
+            });
+          }
+        }
+      );
+    });
+  }
+
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const max = 800;
+          const scale = Math.min(1, max / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function matchRowsHTML(list) {
+    return list
+      .map(
+        (m, i) => `
+        <button type="button" class="match-row" data-open="${m.item.id}" style="--i:${i}">
+          ${media(m.item, 'thumb')}
+          <span class="mr-main">
+            <span class="mr-top">${pill(m.item.type)}<span class="mr-score ${m.score >= 75 ? 'strong' : ''}">${matchLabel(m.score)}</span></span>
+            <b>${esc(m.item.name)}</b>
+            <small>${esc(m.item.location)} · ${friendlyDate(m.item.date)}</small>
+          </span>
+          ${icon('arrow', 'mr-arrow')}
+        </button>`
+      )
+      .join('');
+  }
+
+  function openMatchesModal(it, matches) {
+    openModal(
+      `
+      <div class="modal-head">
+        <span class="modal-ic spark">${icon('spark')}</span>
+        <h2>We found ${matches.length} possible match${matches.length > 1 ? 'es' : ''}</h2>
+        <p>These ${it.type === 'lost' ? 'found' : 'lost'} items look like your "${esc(it.name)}". Open one to start a private chat.</p>
+      </div>
+      <div class="match-list">${matchRowsHTML(matches)}</div>`,
+      { cls: 'modal-sm' }
+    );
+  }
+
+  function openItem(id) {
+    const it = items.find((x) => x.id === id);
+    if (!it) return;
+    const poster = userById(it.posterId);
+    const mine = it.posterId === meId;
+    const returned = it.status === 'returned';
+    const matches = returned ? [] : findMatches(it);
+    const myThread = meId && threads.find((t) => t.itemId === id && t.otherId === meId);
+    const chatsAbout = threads.filter((t) => t.itemId === id && t.posterId === meId);
+    let actions = '';
+    if (returned) {
+      actions = `<div class="returned-box">${icon('heart')}<span>Returned to ${esc(userById(it.returnedTo).name)} ${it.returnedAt ? friendlyDate(isoDay(new Date(it.returnedAt))).toLowerCase() : ''}</span></div>`;
+    } else if (mine) {
+      actions = `
+        <button type="button" class="btn btn-found btn-lg btn-block" data-return="${it.id}">${icon('check')}Mark as returned</button>
+        ${chatsAbout.length ? `<button type="button" class="btn btn-ghost btn-block" data-goto-thread="${chatsAbout[0].id}">${icon('chat')}${chatsAbout.length} private chat${chatsAbout.length > 1 ? 's' : ''} about this</button>` : `<p class="muted center">When someone responds, their message appears in your Inbox.</p>`}`;
+    } else if (myThread) {
+      actions = `<button type="button" class="btn btn-primary btn-lg btn-block" data-goto-thread="${myThread.id}">${icon('chat')}Open your chat with ${esc(poster.name)}</button>`;
+    } else {
+      actions =
+        it.type === 'found'
+          ? `<button type="button" class="btn btn-lost btn-lg btn-block" data-claim="${it.id}">${icon('heart')}This is mine</button>`
+          : `<button type="button" class="btn btn-found btn-lg btn-block" data-claim="${it.id}">${icon('check')}I found this</button>`;
+    }
+    openModal(
+      `
+      <div class="detail detail-${it.type}">
+        ${media(it, 'detail-media')}
+        <div class="detail-body">
+          <div class="card-top">${pill(it.type)}<span class="card-cat">${esc(catLabel(it.category))}</span>${mine ? '<span class="mine-tag">Yours</span>' : ''}</div>
+          <h2>${esc(it.name)}</h2>
+          <div class="facts">
+            <div>${icon('pin')}<span><small>${it.type === 'lost' ? 'Lost at' : 'Found at'}</small>${esc(it.location)}</span></div>
+            <div>${icon('clock')}<span><small>When</small>${friendlyDate(it.date)}${it.time ? `, ${friendlyTime(it.time)}` : ''}</span></div>
+          </div>
+          <p class="detail-desc">${esc(it.desc)}</p>
+          <div class="posted-by">${avatar(poster)}<span><small>Posted by</small><b>${esc(poster.name)}</b>${poster.tag ? ` · ${esc(poster.tag)}` : ''}</span><span class="private">${icon('lock')}Contact hidden</span></div>
+          <div class="detail-actions">${actions}</div>
+          ${matches.length ? `<div class="detail-matches"><h4>${icon('spark')}Possible matches</h4><div class="match-list">${matchRowsHTML(matches)}</div></div>` : ''}
+        </div>
+      </div>`,
+      { cls: 'modal-detail' }
+    );
+  }
+
+  function openClaimModal(id) {
+    const it = items.find((x) => x.id === id);
+    if (!it) return;
+    requireUser(() => {
+      if (it.posterId === meId) return toast('This is your own post', 'error');
+      const poster = userById(it.posterId);
+      const claim = it.type === 'found';
+      openModal(
+        `
+        <form class="form" id="claimForm">
+          <div class="modal-head">
+            <span class="modal-ic ${claim ? 'lost' : 'found'}">${icon(claim ? 'heart' : 'check')}</span>
+            <h2>${claim ? 'Claim' : 'You found'} "${esc(it.name)}"</h2>
+            <p>${claim ? `Prove it's yours. ${esc(poster.name)} will check your answer in a private chat.` : `Tell ${esc(poster.name)} where you found it. This starts a private chat.`} No phone numbers or emails are shared.</p>
+          </div>
+          <label class="field"><span>${claim ? 'Describe something only the owner would know *' : 'Where did you find it, and where is it now? *'}</span>
+            <textarea name="text" rows="3" maxlength="300" required autofocus placeholder="${claim ? 'e.g. There is a Spider-Man sticker near the cap' : 'e.g. Found it near the gate, I have it with me in class 10A'}"></textarea>
+          </label>
+          <p class="form-error" data-error hidden></p>
+          <button type="submit" class="btn ${claim ? 'btn-lost' : 'btn-found'} btn-block btn-lg">${icon('send')}${claim ? 'Send claim' : 'Send message'}</button>
+        </form>`,
+        {
+          cls: 'modal-sm',
+          onMount(w) {
+            $('#claimForm', w).addEventListener('submit', (e) => {
+              e.preventDefault();
+              const text = e.target.text.value.trim();
+              if (!text) {
+                const err = $('[data-error]', w);
+                err.hidden = false;
+                err.textContent = 'Please write a short message first.';
+                return;
+              }
+              const now = Date.now();
+              const u = me();
+              const t = {
+                id: `t-${uid()}`,
+                itemId: it.id,
+                posterId: it.posterId,
+                otherId: meId,
+                kind: claim ? 'claim' : 'found',
+                createdAt: now,
+                updatedAt: now,
+                read: { [meId]: now },
+                messages: [
+                  { id: uid(), sys: true, text: claim ? `${u.name} says this ${it.name} is theirs` : `${u.name} may have found your ${it.name}`, at: now - 1 },
+                  { id: uid(), from: meId, text, at: now, label: claim ? 'Proof of ownership' : '' }
+                ]
+              };
+              threads.push(t);
+              save(KEY.threads, threads);
+              closeModal();
+              toast(claim ? `Claim sent to ${poster.name}` : `Message sent to ${poster.name}`);
+              ui.threadId = t.id;
+              location.hash = `#inbox/${t.id}`;
+            });
+          }
+        }
+      );
+    });
+  }
+
+  function markReturned(itemId, toId) {
+    const it = items.find((x) => x.id === itemId);
+    if (!it || it.posterId !== meId) return;
+    const candidates = threads.filter((t) => t.itemId === itemId);
+    const people = [...new Set(candidates.map((t) => t.otherId))];
+    const finish = (who) => {
+      it.status = 'returned';
+      it.returnedAt = Date.now();
+      it.returnedTo = who || null;
+      threads
+        .filter((t) => t.itemId === itemId)
+        .forEach((t) => {
+          t.messages.push({ id: uid(), sys: true, text: t.otherId === who ? 'Marked as returned. Reunited!' : 'This item was returned to someone else', at: Date.now() });
+          t.updatedAt = Date.now();
+        });
+      save(KEY.items, items);
+      save(KEY.threads, threads);
+      closeModal();
+      toast('Reunited! It has left the active board.');
+      celebrate();
+      renderView(false);
+    };
+    if (toId) return finish(toId);
+    openModal(
+      `
+      <div class="modal-head">
+        <span class="modal-ic found">${icon('check')}</span>
+        <h2>Mark "${esc(it.name)}" as returned?</h2>
+        <p>It will leave the active board and move to Reunited.</p>
+      </div>
+      <div class="user-list">
+        ${people
+          .map((p, i) => {
+            const u = userById(p);
+            return `<button type="button" class="user-row" data-ret="${p}" style="--i:${i}">${avatar(u)}<span><b>${it.type === 'found' ? 'Given back to' : 'Got it back from'} ${esc(u.name)}</b><small>${esc(u.tag || '')}</small></span></button>`;
+          })
+          .join('')}
+        <button type="button" class="user-row" data-ret="" style="--i:${people.length}"><span class="avatar avatar-guest">${icon('check')}</span><span><b>${it.type === 'found' ? 'Returned another way' : 'I got it back another way'}</b><small>Office, security desk, teacher...</small></span></button>
+      </div>`,
+      {
+        cls: 'modal-sm',
+        onMount(w) {
+          w.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-ret]');
+            if (b) finish(b.dataset.ret || null);
+          });
+        }
+      }
+    );
+  }
+
+  function celebrate() {
+    const root = document.createElement('div');
+    root.className = 'confetti';
+    const colors = ['var(--lost)', 'var(--found)', 'var(--accent)', '#FFC53D'];
+    root.innerHTML = Array.from({ length: 36 }, (_, i) => {
+      const x = (Math.random() * 2 - 1) * 46;
+      const r = Math.random() * 720 - 360;
+      const d = 0.9 + Math.random() * 0.7;
+      return `<i style="--x:${x}vw;--r:${r}deg;--d:${d}s;--c:${colors[i % colors.length]};--delay:${Math.random() * 0.15}s"></i>`;
+    }).join('');
+    document.body.appendChild(root);
+    setTimeout(() => root.remove(), 2000);
+  }
+
+  function sendMessage(text) {
+    const t = threads.find((x) => x.id === ui.threadId);
+    if (!t || !text.trim()) return;
+    const now = Date.now();
+    t.messages.push({ id: uid(), from: meId, text: text.trim(), at: now });
+    t.updatedAt = now;
+    t.read = t.read || {};
+    t.read[meId] = now;
+    save(KEY.threads, threads);
+    renderMessages(true);
+    const row = $(`.thread-row[data-thread="${t.id}"]`);
+    if (row) row.querySelector('.tr-last').textContent = `You: ${text.trim()}`;
+  }
+
+  document.addEventListener('click', (e) => {
+    const el = e.target;
+    const post = el.closest('[data-post]');
+    if (post) return openPostModal(post.dataset.post);
+    const close = el.closest('[data-close]');
+    if (close) return closeModal();
+    const claim = el.closest('[data-claim]');
+    if (claim) return openClaimModal(claim.dataset.claim);
+    const ret = el.closest('[data-return]');
+    if (ret) return markReturned(ret.dataset.return, ret.dataset.to);
+    const gt = el.closest('[data-goto-thread]');
+    if (gt) {
+      closeModal();
+      ui.threadId = gt.dataset.gotoThread;
+      location.hash = `#inbox/${ui.threadId}`;
+      if (ui.view === 'inbox') renderView(false);
+      return;
+    }
+    const open = el.closest('[data-open]');
+    if (open && open.dataset.open) return openItem(open.dataset.open);
+    const type = el.closest('#typeSeg [data-type]');
+    if (type) {
+      ui.type = type.dataset.type;
+      if (ui.cat !== 'all') ui.cat = ui.cat;
+      renderSeg();
+      renderChips();
+      renderGrid(true);
+      return;
+    }
+    const cat = el.closest('[data-cat]');
+    if (cat) {
+      ui.cat = cat.dataset.cat;
+      renderChips();
+      renderGrid(true);
+      cat.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      return;
+    }
+    if (el.closest('[data-clear]')) {
+      ui.type = 'all';
+      ui.cat = 'all';
+      ui.q = '';
+      $('#search').value = '';
+      renderSeg();
+      renderChips();
+      renderGrid(true);
+      return;
+    }
+    const th = el.closest('[data-thread]');
+    if (th) {
+      ui.threadId = th.dataset.thread;
+      $$('.thread-row').forEach((r) => r.classList.toggle('on', r === th));
+      $('#inbox').classList.add('has-open');
+      history.replaceState(null, '', `#inbox/${ui.threadId}`);
+      renderThreadPane();
+      return;
+    }
+    if (el.closest('[data-back]')) {
+      ui.threadId = null;
+      $('#inbox').classList.remove('has-open');
+      history.replaceState(null, '', '#inbox');
+      $$('.thread-row').forEach((r) => r.classList.remove('on'));
+      return;
+    }
+    if (el.closest('[data-signin]')) return openUserModal();
+    if (el.closest('#userBtn')) return openUserModal();
+    if (el.closest('#themeBtn')) {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.classList.add('theme-fade');
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem(KEY.theme, next);
+      $('meta[name="theme-color"]').content = next === 'dark' ? '#100F0D' : '#F4F1EA';
+      renderHeader();
+      setTimeout(() => document.documentElement.classList.remove('theme-fade'), 500);
+      return;
+    }
+    if (el.closest('#resetBtn')) {
+      if (!confirm('Reset all listings and chats in this browser back to the demo data?')) return;
+      [KEY.items, KEY.threads, KEY.users, KEY.seeded, KEY.last].forEach((k) => localStorage.removeItem(k));
+      sessionStorage.removeItem(KEY.me);
+      meId = null;
+      seed();
+      ui.threadId = null;
+      toast('Demo data restored');
+      location.hash = '#board';
+      renderView(true);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && e.target.matches('.card[data-open]')) openItem(e.target.dataset.open);
+    if (e.key === '/' && !e.target.matches('input, textarea, select') && ui.view === 'board') {
+      e.preventDefault();
+      $('#search').focus();
+    }
+  });
+
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'composer') return;
+    e.preventDefault();
+    const input = e.target.msg;
+    sendMessage(input.value);
+    input.value = '';
+    input.focus();
+  });
+
+  let searchTimer;
+  $('#search').addEventListener('input', (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      ui.q = e.target.value;
+      renderGrid(true);
+    }, 120);
+  });
+
+  addEventListener('storage', (e) => {
+    if (![KEY.items, KEY.threads, KEY.users].includes(e.key)) return;
+    const before = totalUnread();
+    items = load(KEY.items, []);
+    threads = load(KEY.threads, []);
+    users = load(KEY.users, []);
+    if (e.key === KEY.threads && ui.view === 'inbox' && $('#messages')) {
+      renderMessages(false);
+      $$('.thread-row').forEach((row) => {
+        const t = threads.find((x) => x.id === row.dataset.thread);
+        if (t && t.id !== ui.threadId) row.outerHTML = threadRowHTML(t, 0);
+      });
+      const known = new Set($$('.thread-row').map((r) => r.dataset.thread));
+      if (myThreads().some((t) => !known.has(t.id))) renderInbox();
+      renderHeader();
+    } else if (!modalEl) {
+      renderView(false);
+    } else {
+      renderHeader();
+    }
+    const after = totalUnread();
+    if (after > before) toast('New private message', 'info');
+  });
+
+  addEventListener('hashchange', route);
+  addEventListener('resize', () => requestAnimationFrame(renderSeg));
+  route();
+})();
