@@ -1149,7 +1149,7 @@
       document.documentElement.classList.add('theme-fade');
       document.documentElement.dataset.theme = next;
       localStorage.setItem(KEY.theme, next);
-      $('meta[name="theme-color"]').content = next === 'dark' ? '#100F0D' : '#F4F1EA';
+      $('meta[name="theme-color"]').content = next === 'dark' ? '#0C0E12' : '#F4F5F7';
       renderHeader();
       setTimeout(() => document.documentElement.classList.remove('theme-fade'), 500);
       return;
