@@ -19,7 +19,10 @@ NYPO 2026 Round 3 (Junior track). A web app where people report lost and found i
 - **AI auto-category.** Type an item name in the report form and the same AI model picks the category ("sipper" → Water bottle, "tiffin box" → Bag). You can still change it.
 - **Possible reunions panel** at the top of the board. Signed in, it shows AI matches for *your* listings ("Yours: Blue Milton water bottle ↔ Blue steel bottle by Kabir") and opens the other person's listing. As a guest it shows the strongest pairs on the whole board.
 - Simple accounts: first name, class or flat, and a 4-digit PIN (stored hashed). No email or phone number is ever asked for.
-- Mobile-first design with a bottom tab bar, light and dark mode.
+- **AI photo description.** Add a photo and a second in-browser AI model (CLIP, via Transformers.js) works out what the item is and its colour, then fills in the name, category and description ("Navy blue steel flask", Water bottle). It never overwrites what you typed. First use downloads the model once; after that it is cached.
+- **Handover code, so the wrong person can't take it.** In each private chat the owner sees a 4-digit code. The finder must enter it when handing the item over, and only the right code closes the listing as returned to that owner.
+- **One-tap places.** Common school and colony spots (Library, Canteen, Main gate, School bus, Clubhouse...) fill the "Where" field in one tap.
+- Installable as a web app (home screen, full screen), mobile-first with a bottom tab bar, light and dark mode.
 
 ## Try it
 
