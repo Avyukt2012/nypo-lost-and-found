@@ -224,6 +224,44 @@
     todo.forEach((it, k) => ai.vectors.set(it.id, rows[k]));
   }
 
+  const PHOTO_ITEMS = [
+    ['water bottle', 'bottle'], ['steel flask', 'bottle'], ['ID card', 'id'], ['ID card on a lanyard', 'id'],
+    ['calculator', 'calculator'], ['bunch of keys', 'keys'], ['keychain', 'keys'], ['pencil box', 'stationery'],
+    ['pen', 'stationery'], ['geometry box', 'stationery'], ['pair of earphones', 'electronics'], ['earbuds case', 'electronics'],
+    ['mobile phone', 'electronics'], ['smartwatch', 'electronics'], ['phone charger', 'electronics'], ['hoodie', 'clothing'],
+    ['jacket', 'clothing'], ['sweater', 'clothing'], ['cap', 'clothing'], ['pair of shoes', 'clothing'],
+    ['school bag', 'bag'], ['lunch box', 'bag'], ['wallet', 'bag'], ['pouch', 'bag'],
+    ['notebook', 'books'], ['textbook', 'books'], ['pair of spectacles', 'other'], ['umbrella', 'other'],
+    ['football', 'other'], ['cricket bat', 'other'], ['watch', 'other'], ['ring', 'other']
+  ];
+  const PHOTO_COLOURS = ['black', 'white', 'grey', 'silver', 'red', 'orange', 'yellow', 'green', 'blue', 'navy blue', 'purple', 'pink', 'brown'];
+  let photoProgress = null;
+
+  async function describePhoto(src) {
+    if (!ai.vision) {
+      ai.vision = (async () => {
+        const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+        env.allowLocalModels = false;
+        return pipeline('zero-shot-image-classification', 'Xenova/clip-vit-base-patch32', {
+          dtype: 'q8',
+          progress_callback: (pr) => {
+            if (pr.status === 'progress' && String(pr.file).endsWith('.onnx') && photoProgress) photoProgress(Math.round(pr.progress || 0));
+          }
+        });
+      })();
+      ai.vision.catch(() => (ai.vision = null));
+    }
+    const clf = await ai.vision;
+    const opts = { hypothesis_template: 'a photo of a {}' };
+    const kinds = await clf(src, PHOTO_ITEMS.map((x) => x[0]), opts);
+    const top = kinds[0];
+    const cat = PHOTO_ITEMS.find((x) => x[0] === top.label)[1];
+    const cols = await clf(src, PHOTO_COLOURS.map((c) => `${c} ${top.label}`), opts);
+    const colour = cols[0].label.slice(0, cols[0].label.length - top.label.length - 1);
+    const thing = top.label.replace(/^pair of /, '');
+    return { name: `${colour[0].toUpperCase()}${colour.slice(1)} ${thing}`, cat, score: Math.round(top.score * 100) };
+  }
+
   async function startAI() {
     ai.state = 'loading';
     renderAIStatus();
@@ -849,10 +887,11 @@
             <span>Photo (optional)</span>
             <label class="photo-drop" id="photoDrop">
               <input type="file" accept="image/*" id="photoInput" hidden>
-              <span class="pd-empty">${icon('camera')}<b>Add a photo</b><small>Helps people recognise it</small></span>
+              <span class="pd-empty">${icon('camera')}<b>Add a photo</b><small>AI will describe the item for you</small></span>
               <img alt="" hidden>
               <button type="button" class="pd-remove" hidden aria-label="Remove photo">${icon('x')}</button>
             </label>
+            <small class="ai-pick" data-photo-ai hidden></small>
           </div>
           <p class="form-error" data-error hidden></p>
           <button class="btn btn-primary btn-block btn-lg" type="submit" data-submit></button>
@@ -914,6 +953,43 @@
                 img.hidden = false;
                 rm.hidden = false;
                 drop.classList.add('filled');
+                const src = photo;
+                const note = $('[data-photo-ai]', form);
+                note.hidden = false;
+                note.textContent = 'AI is looking at your photo...';
+                photoProgress = (pct) => {
+                  if (photo === src) note.textContent = `Loading the photo AI ${pct}% (first time only)...`;
+                };
+                describePhoto(src)
+                  .then((d) => {
+                    if (photo !== src) return;
+                    const filled = [];
+                    if (!form.name.value.trim()) {
+                      form.name.value = d.name;
+                      filled.push('name');
+                    }
+                    if (!catTouched) {
+                      form.category.value = d.cat;
+                      const field = form.category.closest('.field');
+                      field.classList.remove('ai-filled');
+                      void field.offsetWidth;
+                      field.classList.add('ai-filled', 'valid');
+                      field.classList.remove('invalid');
+                      pickNote.hidden = false;
+                      pickNote.textContent = `AI picked ${catLabel(d.cat)} from the photo.`;
+                      filled.push('category');
+                    }
+                    if (!desc.value.trim()) {
+                      desc.value = `${d.name}, as seen in the photo.`;
+                      desc.dispatchEvent(new Event('input'));
+                      filled.push('description');
+                    }
+                    note.textContent = `AI sees a ${d.name.toLowerCase()}${filled.length ? ` and filled in the ${filled.join(', ')}` : ''}. Edit anything that's wrong.`;
+                  })
+                  .catch((err) => {
+                    console.warn('Photo AI unavailable', err);
+                    if (photo === src) note.textContent = 'The photo AI could not load. Fill in the details yourself.';
+                  });
               } catch {
                 toast('Could not read that image. Try a JPG or PNG.', 'error');
               }
@@ -923,6 +999,7 @@
               e.stopPropagation();
               photo = '';
               img.hidden = true;
+              $('[data-photo-ai]', form).hidden = true;
               rm.hidden = true;
               drop.classList.remove('filled');
               $('#photoInput', w).value = '';
