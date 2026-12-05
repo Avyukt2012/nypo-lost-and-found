@@ -15,12 +15,12 @@ NYPO 2026 Round 3 (Junior track). A web app where people report lost and found i
 **Good-to-haves**
 - Search bar (searches name, description, place and category).
 - Photo upload (resized in the browser before saving).
-- Auto-suggested matches: a lost item is compared with found items using category, colour words, shared keywords, place and date. Matches show on cards, on the item page and right after posting.
+- **AI matching.** A small sentence-embedding AI model (MiniLM, via Transformers.js) runs inside the browser, with no API key and no server. It compares what lost and found items *mean*, so a found "Sipper" matches a lost "water bottle" and "spectacles" matches "reading glasses". The AI score is combined with category, colour, place and date, and each match shows its percentage and the reasons. If the model can't load, the app falls back to keyword matching.
 - Mobile-first design with a bottom tab bar, light and dark mode.
 
 ## Try it
 
-1. Open the live link. The board comes with sample listings, including a lost "Blue Milton water bottle" and a found "Blue steel bottle" that the app matches.
+1. Open the live link. The board comes with sample listings, including a lost "Blue Milton water bottle" and a found "Blue steel bottle" that the AI matches.
 2. Tap **Pick a name** (no password) and choose Riya. Open the found blue bottle and tap **This is mine**.
 3. Switch user to Kabir (top right). The claim is in his Inbox. Reply, then tap **Mark returned**.
 4. To see both sides live, open the app in two tabs and pick a different user in each. Messages appear in the other tab instantly.
@@ -29,6 +29,6 @@ Use **Reset demo data** at the bottom of the page to start over.
 
 ## How it works
 
-Plain HTML, CSS and JavaScript with no frameworks or build step, so it runs straight from GitHub Pages. Listings, chats and users are saved in the browser's `localStorage`; the current user is kept per tab in `sessionStorage`, and tabs sync through the `storage` event.
+Plain HTML, CSS and JavaScript with no frameworks or build step, so it runs straight from GitHub Pages. The AI model (about 23 MB) downloads once on first visit and then stays cached. Listings, chats and users are saved in the browser's `localStorage`; the current user is kept per tab in `sessionStorage`, and tabs sync through the `storage` event.
 
 Files: `index.html` (layout), `styles.css` (design), `app.js` (all logic).

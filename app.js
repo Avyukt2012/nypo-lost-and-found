@@ -3,7 +3,7 @@
     items: 'reunite.items',
     threads: 'reunite.threads',
     users: 'reunite.users',
-    seeded: 'reunite.seeded.v1',
+    seeded: 'reunite.seeded.v2',
     theme: 'reunite.theme',
     last: 'reunite.lastUser',
     me: 'reunite.me'
@@ -155,6 +155,8 @@
       { id: 'i-keys-found', type: 'found', name: 'Bunch of 3 keys', category: 'keys', location: 'Tower C main gate', date: today(), time: '08:15', desc: 'Found near the gate in the morning. Has a blue cartoon keychain attached.', posterId: 'u-kabir', createdAt: now - 5 * H },
       { id: 'i-hoodie-found', type: 'found', name: 'Black hoodie', category: 'clothing', location: 'Basketball court bench', date: daysAgo(4), time: '16:30', desc: 'Size M, house logo on the sleeve.', posterId: 'u-aarav', createdAt: now - 94 * H },
       { id: 'i-buds-lost', type: 'lost', name: 'Wireless earbuds case', category: 'electronics', location: 'School bus 14', date: daysAgo(5), time: '14:20', desc: 'White case, both earbuds inside. Small dent on the lid.', posterId: 'u-ananya', createdAt: now - 118 * H },
+      { id: 'i-specs-lost', type: 'lost', name: 'Reading glasses', category: 'other', location: 'Library', date: daysAgo(2), time: '15:00', desc: 'Thin black frame, kept in a brown zip case.', posterId: 'u-ananya', createdAt: now - 44 * H },
+      { id: 'i-specs-found', type: 'found', name: 'Spectacles in a pouch', category: 'other', location: 'Library reading corner', date: daysAgo(1), time: '12:20', desc: 'Pair of specs left under a table. Handed to the librarian.', posterId: 'u-riya', createdAt: now - 26 * H },
       { id: 'i-geo-returned', type: 'found', name: 'Geometry box', category: 'stationery', location: 'Library', date: daysAgo(6), time: '12:00', desc: 'Green geometry box with a compass and protractor.', posterId: 'u-meera', createdAt: now - 140 * H, status: 'returned', returnedAt: now - 100 * H, returnedTo: 'u-aarav' },
       { id: 'i-book-returned', type: 'lost', name: 'Hindi notebook', category: 'books', location: 'Class 9B', date: daysAgo(8), time: '', desc: 'Long notebook with a brown cover.', posterId: 'u-riya', createdAt: now - 190 * H, status: 'returned', returnedAt: now - 160 * H, returnedTo: 'u-ananya' }
     ].map((it) => ({ status: 'active', photo: '', ...it }));
@@ -177,36 +179,112 @@
       .filter((w) => w.length > 1 && !STOP.has(w))
       .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w));
 
-  function matchScore(a, b) {
-    if (a.id === b.id || a.type === b.type || a.status !== 'active' || b.status !== 'active') return 0;
-    const lost = a.type === 'lost' ? a : b;
-    const found = a.type === 'lost' ? b : a;
-    let s = a.category === b.category ? 35 : 0;
-    const wa = new Set(words(`${a.name} ${a.desc}`));
-    const wb = new Set(words(`${b.name} ${b.desc}`));
-    const ca = [...wa].filter((w) => COLORS.includes(w));
-    const cb = [...wb].filter((w) => COLORS.includes(w));
-    if (ca.length && cb.length) s += ca.some((c) => cb.includes(c)) ? 15 : -20;
-    const shared = [...wa].filter((w) => wb.has(w) && !COLORS.includes(w)).length;
-    s += Math.min(shared * 6, 24);
-    const la = new Set(words(a.location));
-    if (words(b.location).some((w) => la.has(w))) s += 12;
-    const gap = (new Date(found.date) - new Date(lost.date)) / 864e5;
-    if (gap < -2) s -= 15;
-    else if (gap <= 3) s += 10;
-    else if (gap <= 14) s += 4;
-    return s;
+  const ai = { state: 'idle', progress: 0, extractor: null, vectors: new Map() };
+  const embedText = (it) => `${it.name}. ${catLabel(it.category)}. ${it.desc}`;
+  const dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0);
+
+  async function embedMissing() {
+    if (!ai.extractor) return;
+    const todo = items.filter((i) => !ai.vectors.has(i.id));
+    if (!todo.length) return;
+    const out = await ai.extractor(todo.map(embedText), { pooling: 'mean', normalize: true });
+    const rows = out.tolist();
+    todo.forEach((it, k) => ai.vectors.set(it.id, rows[k]));
   }
 
-  const MATCH_MIN = 50;
+  async function startAI() {
+    ai.state = 'loading';
+    renderAIStatus();
+    try {
+      const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3');
+      env.allowLocalModels = false;
+      ai.extractor = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+        dtype: 'q8',
+        progress_callback: (p) => {
+          if (p.status === 'progress' && String(p.file).endsWith('.onnx')) {
+            ai.progress = Math.round(p.progress || 0);
+            renderAIStatus();
+          }
+        }
+      });
+      await embedMissing();
+      ai.state = 'ready';
+      renderAIStatus();
+      if (!modalEl) renderView(false);
+    } catch (err) {
+      console.warn('AI model unavailable, using keyword matching', err);
+      ai.state = 'failed';
+      renderAIStatus();
+    }
+  }
+
+  function renderAIStatus() {
+    const el = $('#aiStatus');
+    if (!el) return;
+    const text = {
+      idle: 'Matching: keywords',
+      loading: `Loading AI matcher${ai.progress ? ` ${ai.progress}%` : ''}`,
+      ready: 'AI matching on · runs in your browser',
+      failed: 'AI offline · keyword matching'
+    }[ai.state];
+    el.dataset.state = ai.state;
+    el.innerHTML = `<span class="ai-dot"></span>${text}`;
+  }
+
+  function matchInfo(a, b) {
+    if (a.id === b.id || a.type === b.type || a.status !== 'active' || b.status !== 'active') return null;
+    const lost = a.type === 'lost' ? a : b;
+    const found = a.type === 'lost' ? b : a;
+    const why = [];
+    let s = 0;
+    const va = ai.vectors.get(a.id);
+    const vb = ai.vectors.get(b.id);
+    const wa = new Set(words(`${a.name} ${a.desc}`));
+    const wb = new Set(words(`${b.name} ${b.desc}`));
+    if (va && vb) {
+      const sim = dot(va, vb);
+      s += Math.max(0, Math.min(1, (sim - 0.25) / 0.6)) * 50;
+      if (sim >= 0.45) why.push(`AI: descriptions ${sim >= 0.65 ? 'very ' : ''}similar`);
+    } else {
+      const shared = [...wa].filter((w) => wb.has(w) && !COLORS.includes(w)).length;
+      s += Math.min(shared * 9, 36);
+      if (shared) why.push(`${shared} shared word${shared > 1 ? 's' : ''}`);
+    }
+    if (a.category === b.category) {
+      s += 22;
+      why.push(`both ${catLabel(a.category).toLowerCase()}`);
+    }
+    const ca = [...wa].filter((w) => COLORS.includes(w));
+    const cb = [...wb].filter((w) => COLORS.includes(w));
+    if (ca.length && cb.length) {
+      const same = ca.find((c) => cb.includes(c));
+      if (same) {
+        s += 10;
+        why.push(`both ${same}`);
+      } else s -= 25;
+    }
+    const la = new Set(words(a.location));
+    const place = words(b.location).filter((w) => la.has(w));
+    if (place.length) {
+      s += 10;
+      why.push(`same place (${place.slice(0, 2).join(' ')})`);
+    }
+    const gap = Math.round((new Date(found.date) - new Date(lost.date)) / 864e5);
+    if (gap < -2) s -= 20;
+    else if (gap <= 3) {
+      s += 10;
+      why.push(gap <= 0 ? 'same day' : `${gap} day${gap > 1 ? 's' : ''} apart`);
+    } else if (gap <= 14) s += 4;
+    return { score: Math.max(0, Math.min(97, Math.round(s))), why };
+  }
+
+  const MATCH_MIN = 58;
   const findMatches = (it) =>
     items
-      .map((o) => ({ item: o, score: matchScore(it, o) }))
+      .map((o) => ({ item: o, ...(matchInfo(it, o) || { score: 0, why: [] }) }))
       .filter((m) => m.score >= MATCH_MIN)
       .sort((x, y) => y.score - x.score)
       .slice(0, 4);
-
-  const matchLabel = (score) => (score >= 75 ? 'Strong match' : 'Possible match');
 
   const avatar = (u, size = '') => `<span class="avatar ${size}" style="--av:${esc(u.color)}">${esc((u.name || '?').trim().charAt(0).toUpperCase())}</span>`;
 
@@ -237,7 +315,7 @@
           ${it.desc ? `<p class="card-desc">${esc(it.desc)}</p>` : ''}
           <div class="card-foot">
             <span class="by">${avatar(poster, 'sm')}${esc(poster.name)}${poster.tag ? ` <em>${esc(poster.tag)}</em>` : ''}</span>
-            ${returned ? `<span class="returned-tag">${icon('check')}Returned</span>` : matches.length ? `<span class="match-badge">${icon('spark')}${matches.length} possible match${matches.length > 1 ? 'es' : ''}</span>` : ''}
+            ${returned ? `<span class="returned-tag">${icon('check')}Returned</span>` : matches.length ? `<span class="match-badge" title="${esc(matches[0].why.join(', '))}"><b>${matches[0].score}%</b> match${matches.length > 1 ? ` +${matches.length - 1}` : ''}</span>` : ''}
           </div>
         </div>
       </article>`;
@@ -261,10 +339,7 @@
     const lost = items.filter((i) => i.status === 'active' && i.type === 'lost').length;
     const found = items.filter((i) => i.status === 'active' && i.type === 'found').length;
     const back = items.filter((i) => i.status === 'returned').length;
-    $('#stats').innerHTML = `
-      <div class="stat stat-lost"><b data-count="${lost}">${lost}</b><span>still lost</span></div>
-      <div class="stat stat-found"><b data-count="${found}">${found}</b><span>waiting for owner</span></div>
-      <div class="stat stat-back"><b data-count="${back}">${back}</b><span>reunited</span></div>`;
+    $('#stats').innerHTML = `<span><b class="c-lost">${lost}</b> still lost</span><span><b class="c-found">${found}</b> found, waiting for owner</span><span><b class="c-back">${back}</b> returned</span>`;
   }
 
   function renderChips() {
@@ -708,8 +783,16 @@
               if (location.hash !== '#board') location.hash = '#board';
               else renderView(true);
               toast(hid ? 'Posted. Phone numbers and emails were hidden for your safety.' : `Your ${it.type} item is on the board`);
-              const matches = findMatches(it);
-              if (matches.length) setTimeout(() => openMatchesModal(it, matches), 450);
+              const showMatches = () => {
+                const matches = findMatches(it);
+                if (matches.length) openMatchesModal(it, matches);
+              };
+              if (ai.state === 'ready')
+                embedMissing().then(() => {
+                  renderView(false);
+                  setTimeout(showMatches, 300);
+                });
+              else setTimeout(showMatches, 450);
             });
           }
         }
@@ -746,9 +829,10 @@
         <button type="button" class="match-row" data-open="${m.item.id}" style="--i:${i}">
           ${media(m.item, 'thumb')}
           <span class="mr-main">
-            <span class="mr-top">${pill(m.item.type)}<span class="mr-score ${m.score >= 75 ? 'strong' : ''}">${matchLabel(m.score)}</span></span>
+            <span class="mr-top">${pill(m.item.type)}<span class="mr-score ${m.score >= 75 ? 'strong' : ''}">${m.score}% match</span></span>
             <b>${esc(m.item.name)}</b>
             <small>${esc(m.item.location)} · ${friendlyDate(m.item.date)}</small>
+            ${m.why.length ? `<span class="mr-why">${esc(m.why.join(' · '))}</span>` : ''}
           </span>
           ${icon('arrow', 'mr-arrow')}
         </button>`
@@ -760,9 +844,8 @@
     openModal(
       `
       <div class="modal-head">
-        <span class="modal-ic spark">${icon('spark')}</span>
-        <h2>We found ${matches.length} possible match${matches.length > 1 ? 'es' : ''}</h2>
-        <p>These ${it.type === 'lost' ? 'found' : 'lost'} items look like your "${esc(it.name)}". Open one to start a private chat.</p>
+        <h2>${matches.length === 1 ? 'This might be it' : `${matches.length} items might be it`}</h2>
+        <p>${ai.state === 'ready' ? 'The AI matcher' : 'We'} compared your "${esc(it.name)}" with every ${it.type === 'lost' ? 'found' : 'lost'} item on the board. Open one to message the person privately.</p>
       </div>
       <div class="match-list">${matchRowsHTML(matches)}</div>`,
       { cls: 'modal-sm' }
@@ -807,7 +890,7 @@
           <p class="detail-desc">${esc(it.desc)}</p>
           <div class="posted-by">${avatar(poster)}<span><small>Posted by</small><b>${esc(poster.name)}</b>${poster.tag ? ` · ${esc(poster.tag)}` : ''}</span><span class="private">${icon('lock')}Contact hidden</span></div>
           <div class="detail-actions">${actions}</div>
-          ${matches.length ? `<div class="detail-matches"><h4>${icon('spark')}Possible matches</h4><div class="match-list">${matchRowsHTML(matches)}</div></div>` : ''}
+          ${matches.length ? `<div class="detail-matches"><h4>${ai.state === 'ready' ? 'AI suggested matches' : 'Suggested matches'}</h4><div class="match-list">${matchRowsHTML(matches)}</div></div>` : ''}
         </div>
       </div>`,
       { cls: 'modal-detail' }
@@ -888,14 +971,13 @@
       threads
         .filter((t) => t.itemId === itemId)
         .forEach((t) => {
-          t.messages.push({ id: uid(), sys: true, text: t.otherId === who ? 'Marked as returned. Reunited!' : 'This item was returned to someone else', at: Date.now() });
+          t.messages.push({ id: uid(), sys: true, text: t.otherId === who ? 'Marked as returned. Listing closed.' : 'Returned to someone else. Listing closed.', at: Date.now() });
           t.updatedAt = Date.now();
         });
       save(KEY.items, items);
       save(KEY.threads, threads);
       closeModal();
-      toast('Reunited! It has left the active board.');
-      celebrate();
+      toast('Marked returned. It has left the active board.');
       renderView(false);
     };
     if (toId) return finish(toId);
@@ -925,20 +1007,6 @@
         }
       }
     );
-  }
-
-  function celebrate() {
-    const root = document.createElement('div');
-    root.className = 'confetti';
-    const colors = ['var(--lost)', 'var(--found)', 'var(--accent)', '#FFC53D'];
-    root.innerHTML = Array.from({ length: 36 }, (_, i) => {
-      const x = (Math.random() * 2 - 1) * 46;
-      const r = Math.random() * 720 - 360;
-      const d = 0.9 + Math.random() * 0.7;
-      return `<i style="--x:${x}vw;--r:${r}deg;--d:${d}s;--c:${colors[i % colors.length]};--delay:${Math.random() * 0.15}s"></i>`;
-    }).join('');
-    document.body.appendChild(root);
-    setTimeout(() => root.remove(), 2000);
   }
 
   function sendMessage(text) {
@@ -1036,6 +1104,8 @@
       sessionStorage.removeItem(KEY.me);
       meId = null;
       seed();
+      ai.vectors.clear();
+      embedMissing().then(() => renderView(false));
       ui.threadId = null;
       toast('Demo data restored');
       location.hash = '#board';
@@ -1076,6 +1146,7 @@
     items = load(KEY.items, []);
     threads = load(KEY.threads, []);
     users = load(KEY.users, []);
+    if (e.key === KEY.items) embedMissing().then(() => !modalEl && ui.view === 'board' && renderView(false));
     if (e.key === KEY.threads && ui.view === 'inbox' && $('#messages')) {
       renderMessages(false);
       $$('.thread-row').forEach((row) => {
@@ -1097,4 +1168,6 @@
   addEventListener('hashchange', route);
   addEventListener('resize', () => requestAnimationFrame(renderSeg));
   route();
+  renderAIStatus();
+  startAI();
 })();
