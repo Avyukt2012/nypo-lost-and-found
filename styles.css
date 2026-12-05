@@ -200,7 +200,7 @@ main.view-in .view:not([hidden]) { animation: viewIn 0.55s var(--ease); }
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
   gap: clamp(20px, 4vw, 56px);
   padding: clamp(28px, 5vw, 64px) 0 clamp(24px, 3vw, 40px);
   align-items: center;
@@ -859,8 +859,56 @@ main.view-in .view:not([hidden]) { animation: viewIn 0.55s var(--ease); }
 .signout { display: block; margin: 16px auto 0; }
 
 h1, h2, h3, .brand-name, .stats b, .reunited-count b { font-stretch: 118%; }
-.hero-title { font-weight: 800; letter-spacing: -0.04em; font-size: clamp(40px, 6.6vw, 88px); }
+.hero-title { font-weight: 800; letter-spacing: -0.04em; font-size: clamp(40px, 5vw, 72px); }
+@media (max-width: 960px) { .hero-title { font-size: clamp(40px, 9vw, 80px); } }
 .card-title, .modal-head h2, .page-head h2, .detail-body h2, .empty h3 { font-weight: 750; letter-spacing: -0.025em; }
 .brand-name { font-weight: 800; letter-spacing: -0.02em; }
 .cta-title { font-weight: 700; white-space: nowrap; }
 .hero-ctas { max-width: 600px; }
+
+.match-panel {
+  align-self: center;
+  padding: 18px;
+  border-radius: var(--r);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  animation: rise 0.9s 0.3s var(--ease) both;
+}
+.mp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.mp-head b { font-size: 17px; font-weight: 750; font-stretch: 112%; letter-spacing: -0.01em; }
+.mp-label { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.mp-label[data-state='ready'] { background: var(--found-soft); color: var(--found-ink); }
+.mp-list { display: flex; flex-direction: column; gap: 8px; }
+.mp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  text-align: left;
+  overflow: hidden;
+  animation: slideIn 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 80ms + 400ms);
+  transition: transform 0.35s var(--spring), background 0.2s var(--ease);
+}
+.mp-row:hover { transform: translateX(4px); background: var(--surface-2); }
+.mp-score { flex: none; width: 52px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.mp-score b { font-size: 26px; font-weight: 800; font-stretch: 112%; color: var(--ink); letter-spacing: -0.03em; }
+.mp-pair { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mp-item { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; min-width: 0; }
+.mp-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.mp-dot.lost { background: var(--lost); }
+.mp-dot.found { background: var(--found); }
+.mp-why { font-size: 12px; color: var(--ink-3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p); background: var(--accent); border-radius: 0 3px 3px 0; transform-origin: left; animation: grow 1s var(--ease) both; animation-delay: calc(var(--i) * 80ms + 600ms); }
+.mp-empty, .mp-foot { margin: 0; font-size: 12.5px; color: var(--ink-3); }
+.mp-foot { margin-top: 12px; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; }
+  .match-panel { max-width: 560px; width: 100%; }
+}

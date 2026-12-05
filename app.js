@@ -210,6 +210,7 @@
       await embedMissing();
       ai.state = 'ready';
       renderAIStatus();
+      renderMatchPanel();
       if (!modalEl) renderView(false);
     } catch (err) {
       console.warn('AI model unavailable, using keyword matching', err);
@@ -229,6 +230,8 @@
     }[ai.state];
     el.dataset.state = ai.state;
     el.innerHTML = `<span class="ai-dot"></span>${text}`;
+    const lb = $('.mp-label');
+    if (lb && ai.state === 'loading') lb.textContent = `AI loading${ai.progress ? ` ${ai.progress}%` : ''}, keyword guess`;
   }
 
   function matchInfo(a, b) {
@@ -252,7 +255,7 @@
     }
     if (a.category === b.category) {
       s += 22;
-      why.push(`both ${catLabel(a.category).toLowerCase()}`);
+      if (a.category !== 'other') why.push(`both ${catLabel(a.category).toLowerCase()}`);
     }
     const ca = [...wa].filter((w) => COLORS.includes(w));
     const cb = [...wb].filter((w) => COLORS.includes(w));
@@ -279,6 +282,57 @@
   }
 
   const MATCH_MIN = 58;
+
+  function topPairs(n = 3) {
+    const lost = items.filter((i) => i.status === 'active' && i.type === 'lost');
+    const found = items.filter((i) => i.status === 'active' && i.type === 'found');
+    const pairs = [];
+    lost.forEach((l) =>
+      found.forEach((f) => {
+        const m = matchInfo(l, f);
+        if (m && m.score >= MATCH_MIN) pairs.push({ lost: l, found: f, ...m });
+      })
+    );
+    pairs.sort((a, b) => b.score - a.score);
+    const used = new Set();
+    const out = [];
+    for (const pr of pairs) {
+      if (used.has(pr.lost.id) || used.has(pr.found.id)) continue;
+      used.add(pr.lost.id);
+      used.add(pr.found.id);
+      out.push(pr);
+      if (out.length === n) break;
+    }
+    return { out, lost: lost.length, found: found.length };
+  }
+
+  function renderMatchPanel() {
+    const el = $('#matchPanel');
+    if (!el) return;
+    const { out, lost, found } = topPairs(3);
+    const label = ai.state === 'ready' ? 'Matched by AI' : ai.state === 'loading' ? 'AI loading, keyword guess' : 'Keyword matched';
+    el.innerHTML = `
+      <div class="mp-head"><b>Possible reunions</b><span class="mp-label" data-state="${ai.state}">${label}</span></div>
+      ${
+        out.length
+          ? `<div class="mp-list">${out
+              .map(
+                (pr, i) => `
+            <button type="button" class="mp-row" data-open="${pr.lost.id}" style="--i:${i};--p:${pr.score}%">
+              <span class="mp-score"><b>${pr.score}</b>%</span>
+              <span class="mp-pair">
+                <span class="mp-item"><i class="mp-dot lost"></i><span>${esc(pr.lost.name)}</span></span>
+                <span class="mp-item"><i class="mp-dot found"></i><span>${esc(pr.found.name)}</span></span>
+                <span class="mp-why">${esc(pr.why.slice(0, 2).join(' · '))}</span>
+              </span>
+              <span class="mp-bar"></span>
+            </button>`
+              )
+              .join('')}</div>`
+          : `<p class="mp-empty">No likely pairs yet. As soon as a found item looks like a lost one, it shows up here.</p>`
+      }
+      <p class="mp-foot">Compared ${lost} lost with ${found} found item${found === 1 ? '' : 's'}${ai.state === 'ready' ? ' using an AI model running in this browser' : ''}.</p>`;
+  }
   const findMatches = (it) =>
     items
       .map((o) => ({ item: o, ...(matchInfo(it, o) || { score: 0, why: [] }) }))
@@ -518,6 +572,7 @@
     renderHeader();
     if (ui.view === 'board') {
       renderStats();
+      renderMatchPanel();
       renderChips();
       renderGrid(animate);
       requestAnimationFrame(renderSeg);
