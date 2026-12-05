@@ -1032,3 +1032,8 @@ html, body { overflow-x: clip; }
   .modal-head p { font-size: 12.5px; }
   .btn { font-size: 13.5px; }
 }
+.place-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.place-chips::-webkit-scrollbar { display: none; }
+.place-chips button { flex: none; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: transform 0.3s var(--spring), background 0.2s var(--ease), color 0.2s var(--ease); }
+.place-chips button:hover { transform: translateY(-2px); border-color: var(--ink-3); }
+.place-chips button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }

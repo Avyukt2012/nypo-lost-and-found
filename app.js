@@ -873,7 +873,9 @@
               </select>
               <small class="ai-pick" data-ai-pick hidden></small>
             </label>
-            <label class="field"><span>Where *</span><input name="location" maxlength="60" required placeholder="e.g. Science Lab 2, Tower C park"></label>
+            <div class="field"><label class="field"><span>Where *</span><input name="location" maxlength="60" required placeholder="e.g. Science Lab 2, Tower C park"></label>
+              <div class="place-chips">${['Library', 'Canteen', 'Playground', 'Science lab', 'Main gate', 'School bus', 'Auditorium', 'Sports room', 'Park', 'Clubhouse'].map((pl) => `<button type="button" data-place="${pl}">${pl}</button>`).join('')}</div>
+            </div>
           </div>
           <div class="row-2">
             <label class="field"><span>When (date) *</span><input name="date" type="date" required max="${today()}" value="${today()}"></label>
@@ -938,6 +940,13 @@
                 pickNote.hidden = false;
                 pickNote.textContent = `AI picked ${catLabel(g.id)}. Change it if it's wrong.`;
               }, 350);
+            });
+            form.addEventListener('click', (e) => {
+              const pl = e.target.closest('[data-place]');
+              if (!pl) return;
+              form.location.value = pl.dataset.place;
+              form.location.dispatchEvent(new Event('input', { bubbles: true }));
+              $$('[data-place]', form).forEach((x) => x.classList.toggle('on', x === pl));
             });
             const desc = form.desc;
             desc.addEventListener('input', () => ($('[data-count]', form).textContent = `${desc.value.length}/200`));
