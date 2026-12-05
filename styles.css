@@ -912,3 +912,7 @@ h1, h2, h3, .brand-name, .stats b, .reunited-count b { font-stretch: 118%; }
   .hero { grid-template-columns: 1fr; }
   .match-panel { max-width: 560px; width: 100%; }
 }
+
+.ai-pick { font-size: 12.5px; font-weight: 600; color: var(--accent); animation: rise 0.35s var(--ease) both; }
+.field.ai-filled select { border-color: var(--accent); animation: aiFlash 0.9s var(--ease); }
+@keyframes aiFlash { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 30% { box-shadow: 0 0 0 6px var(--accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }

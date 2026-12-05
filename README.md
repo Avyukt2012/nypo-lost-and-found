@@ -16,6 +16,8 @@ NYPO 2026 Round 3 (Junior track). A web app where people report lost and found i
 - Search bar (searches name, description, place and category).
 - Photo upload (resized in the browser before saving).
 - **AI matching.** A small sentence-embedding AI model (MiniLM, via Transformers.js) runs inside the browser, with no API key and no server. It compares what lost and found items *mean*, so a found "Sipper" matches a lost "water bottle" and "spectacles" matches "reading glasses". The AI score is combined with category, colour, place and date, and each match shows its percentage and the reasons. If the model can't load, the app falls back to keyword matching.
+- **AI auto-category.** Type an item name in the report form and the same AI model picks the category ("sipper" → Water bottle, "tiffin box" → Bag). You can still change it.
+- **Possible reunions panel** at the top of the board shows the three strongest AI-matched lost/found pairs.
 - Simple accounts: first name, class or flat, and a 4-digit PIN (stored hashed). No email or phone number is ever asked for.
 - Mobile-first design with a bottom tab bar, light and dark mode.
 

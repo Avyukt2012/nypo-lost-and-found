@@ -183,6 +183,38 @@
   const embedText = (it) => `${it.name}. ${catLabel(it.category)}. ${it.desc}`;
   const dot = (x, y) => x.reduce((s, v, i) => s + v * y[i], 0);
 
+  const CAT_HINTS = {
+    bottle: 'water bottle, sipper, flask, tumbler',
+    id: 'ID card, identity card, school badge, lanyard, library card',
+    calculator: 'calculator, scientific calculator, Casio',
+    keys: 'keys, house key, keychain, key ring, locker key',
+    stationery: 'stationery, pen, pencil, geometry box, compass, eraser, pencil box, ruler',
+    electronics: 'electronics, phone, earphones, earbuds, charger, smartwatch, headphones, power bank',
+    clothing: 'clothing, jacket, hoodie, sweater, cap, uniform, blazer, scarf, shoes',
+    bag: 'bag, backpack, school bag, lunch box, tiffin, pouch, wallet, purse',
+    books: 'books, notebook, textbook, diary, copy, register, novel'
+  };
+
+  async function embedCategories() {
+    if (!ai.extractor || ai.catVecs) return;
+    const ids = Object.keys(CAT_HINTS);
+    const out = await ai.extractor(ids.map((id) => CAT_HINTS[id]), { pooling: 'mean', normalize: true });
+    const rows = out.tolist();
+    ai.catVecs = Object.fromEntries(ids.map((id, k) => [id, rows[k]]));
+  }
+
+  async function guessCategory(text) {
+    if (!ai.extractor || !ai.catVecs || !text.trim()) return null;
+    const out = await ai.extractor([text], { pooling: 'mean', normalize: true });
+    const v = out.tolist()[0];
+    let best = null;
+    for (const [id, cv] of Object.entries(ai.catVecs)) {
+      const sim = dot(v, cv);
+      if (!best || sim > best.sim) best = { id, sim };
+    }
+    return best && best.sim >= 0.33 ? best : null;
+  }
+
   async function embedMissing() {
     if (!ai.extractor) return;
     const todo = items.filter((i) => !ai.vectors.has(i.id));
@@ -208,6 +240,7 @@
         }
       });
       await embedMissing();
+      await embedCategories();
       ai.state = 'ready';
       renderAIStatus();
       renderMatchPanel();
@@ -773,6 +806,7 @@
                 <option value="">Choose...</option>
                 ${CATEGORIES.map((c) => `<option value="${c.id}">${c.label}</option>`).join('')}
               </select>
+              <small class="ai-pick" data-ai-pick hidden></small>
             </label>
             <label class="field"><span>Where *</span><input name="location" maxlength="60" required placeholder="e.g. Science Lab 2, Tower C park"></label>
           </div>
@@ -810,6 +844,34 @@
             sync();
             form.addEventListener('change', (e) => {
               if (e.target.name === 'type') sync();
+            });
+            let catTouched = false;
+            let guessTimer;
+            let guessSeq = 0;
+            const pickNote = $('[data-ai-pick]', form);
+            form.category.addEventListener('change', (e) => {
+              if (e.isTrusted) {
+                catTouched = true;
+                pickNote.hidden = true;
+                form.category.closest('.field').classList.remove('ai-filled');
+              }
+            });
+            form.name.addEventListener('input', () => {
+              if (catTouched || ai.state !== 'ready') return;
+              clearTimeout(guessTimer);
+              const seq = ++guessSeq;
+              guessTimer = setTimeout(async () => {
+                const g = await guessCategory(form.name.value);
+                if (seq !== guessSeq || catTouched || !g) return;
+                form.category.value = g.id;
+                const field = form.category.closest('.field');
+                field.classList.remove('ai-filled');
+                void field.offsetWidth;
+                field.classList.add('ai-filled', 'valid');
+                field.classList.remove('invalid');
+                pickNote.hidden = false;
+                pickNote.textContent = `AI picked ${catLabel(g.id)}. Change it if it's wrong.`;
+              }, 350);
             });
             const desc = form.desc;
             desc.addEventListener('input', () => ($('[data-count]', form).textContent = `${desc.value.length}/200`));
